@@ -13,6 +13,7 @@ final class Scheduler {
 
     static void scheduleNext(Context c) {
         CalendarSync.refresh(c);
+        MicWidget.refreshAll(c); // o widget grande mostra o próximo aviso
         JSONArray ev = Store.events(c);
         long next = Long.MAX_VALUE;
         for (int i = 0; i < ev.length(); i++) {

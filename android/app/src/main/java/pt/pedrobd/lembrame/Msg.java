@@ -33,7 +33,7 @@ final class Msg {
         long now2 = now;
         String key;
         switch (kind) {
-            case "final": case "deadline": case "once": case "snooze": key = kind; break;
+            case "final": case "deadline": case "once": case "snooze": case "nag": key = kind; break;
             default: key = dl && end > now2 ? "regularDl" : "regular";
         }
         boolean mom = s.optBoolean("momMode", false);
@@ -110,6 +110,7 @@ final class Msg {
         PHRASES.put("deadline", new String[]{"{who}chegou a hora limite: {task}. Já conseguiste?", "{who}a hora chegou: {task}. Já está feito?"});
         PHRASES.put("once", new String[]{"{who}está na hora: {task}.", "{hey}Chegou a hora: {task}.", "{who}agora é a altura: {task}."});
         PHRASES.put("snooze", new String[]{"{who}voltei, como combinado: {task}.", "{who}outra vez eu: {task}."});
+        PHRASES.put("nag", new String[]{"{who}ainda não me disseste nada: {task}.", "{who}isto ainda está por fazer: {task}. Já trataste?", "{hey}Volto a lembrar: {task}."});
     }
 
     /** Modo mãe: as mesmas frases da versão web (MOM_PHRASES em app.js). */
@@ -125,6 +126,7 @@ final class Msg {
         MOM.put("deadline", new String[]{"{name}, chegou a hora: {task}. Conseguiste, coração?", "Então, {name}? Era agora: {task}. Já está feito?"});
         MOM.put("once", new String[]{"{name}, está na hora: {task}.", "Vá, {name}, agora é a altura: {task}.", "Coração, chegou a hora: {task}."});
         MOM.put("snooze", new String[]{"Eu disse que voltava, {name}: {task}.", "{name}, é outra vez a mãe: {task}. Não te esqueças!"});
+        MOM.put("nag", new String[]{"{name}, ainda não me respondeste: {task}.", "Então, {name}? Ainda está por fazer: {task}.", "Coração, não te esqueças: {task}. A mãe está à espera!"});
     }
 
     /** Frases em inglês (iguais às da versão web: PHRASES_EN / MOM_PHRASES_EN em app.js). */
@@ -140,6 +142,15 @@ final class Msg {
         PHRASES_EN.put("deadline", new String[]{"{who}it's time: {task}. Did you manage?", "{who}time's up: {task}. Is it done?"});
         PHRASES_EN.put("once", new String[]{"{who}it's time: {task}.", "{hey}It's time: {task}.", "{who}now is the moment: {task}."});
         PHRASES_EN.put("snooze", new String[]{"{who}I'm back, as promised: {task}.", "{who}me again: {task}."});
+        PHRASES_EN.put("nag", new String[]{"{who}you haven't told me yet: {task}.", "{who}this is still to do: {task}. Done yet?", "{hey}Reminding you again: {task}."});
+        MOM_EN.put("regularDl", new String[]{
+                "{name}, don't forget: {task}. You still have {left}, until {time}.",
+                "So, {name}? Have you done this yet? {Task}. You only have until {time}.",
+                "{name}, look at the time: {task}. {Left} left, don't leave it to the last minute, honey!"});
+        MOM_EN.put("regular", new String[]{"{name}, don't forget: {task}.", "Have you done this yet, {name}? {Task}.",
+                "{name}, just reminding you: {task}. Do it now, honey, it'll only take a minute."});
+        MOM_EN.put("final", new String[]{"{name}! Last call: {task}. Only {left} left, hurry up!", "Come on, {name}, it's almost time: {task}. You have until {time}."});
+        MOM_EN.put("nag", new String[]{"{name}, you haven't answered me: {task}.", "So, {name}? Still to do: {task}.", "Honey, don't forget: {task}. Mom is waiting!"});
         MOM_EN.put("regularDl", new String[]{
                 "{name}, don't forget: {task}. You still have {left}, until {time}.",
                 "So, {name}? Have you done this yet? {Task}. You only have until {time}.",
@@ -168,6 +179,7 @@ final class Msg {
                 case "deadline": return "Time's up";
                 case "once": return "It's time";
                 case "snooze": return "Again";
+                case "nag": return "Still to do";
                 default: return "Reminder";
             }
         }
@@ -176,6 +188,7 @@ final class Msg {
             case "deadline": return "Hora limite";
             case "once": return "Está na hora";
             case "snooze": return "Outra vez";
+            case "nag": return "Ainda por fazer";
             default: return "Lembrete";
         }
     }

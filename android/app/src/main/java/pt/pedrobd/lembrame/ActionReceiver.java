@@ -38,8 +38,9 @@ public class ActionReceiver extends BroadcastReceiver {
                 for (int i = 0; i < all.length(); i++) {
                     JSONObject o = all.optJSONObject(i);
                     if (o == null) continue;
-                    boolean sameRegular = rid.equals(o.optString("rid")) && o.optLong("at") < until
-                            && ("regular".equals(o.optString("kind")) || "snooze".equals(o.optString("kind")));
+                    // adiar cala as repetições até lá e todas as insistências («ainda não me disseste…») deste lembrete
+                    boolean sameRegular = rid.equals(o.optString("rid")) && ("nag".equals(o.optString("kind"))
+                            || (o.optLong("at") < until && ("regular".equals(o.optString("kind")) || "snooze".equals(o.optString("kind")))));
                     if (!sameRegular) keep.put(o);
                 }
                 JSONObject sn = new JSONObject(e.toString()).put("at", until).put("kind", "snooze");

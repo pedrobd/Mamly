@@ -338,6 +338,13 @@
         <p class="quiet-hint">Os avisos com hora marcada (ex.: «às 7h», «todos os dias às 9h») tocam sempre.</p>
         <p class="quiet-hint">Para uma pausa, diz ao microfone: «não me incomodes das 15h às 16h» ou «durante 1 hora».</p>
       </div>
+      <div class="quiet" id="sBriefWrap" hidden>
+        <label class="toggle"><input id="sBrief" type="checkbox"> <span><b>☀️ Resumo do dia</b> <span>· Diz-te de manhã o que tens nesse dia</span></span></label>
+        <div class="row2" id="sBriefTime" hidden>
+          <label>À hora <input id="sBriefAt" type="time" value="08:30"></label>
+        </div>
+        <p class="quiet-hint">Também podes perguntar: «o que tenho hoje?», «e amanhã?», «esta semana?».</p>
+      </div>
       <div class="quiet cal" id="sCalWrap" hidden>
         <label class="toggle"><input id="sCal" type="checkbox"> <span><b>📅 Calendário</b> <span>· Avisar dos eventos do teu calendário</span></span></label>
         <div id="sCalBody" hidden>

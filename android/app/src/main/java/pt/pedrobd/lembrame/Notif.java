@@ -73,7 +73,8 @@ final class Notif {
                 .addAction(0, "+30 min", action(c, ActionReceiver.SNOOZE, e, 30));
         // Com o ecrã bloqueado, o aviso abre por cima (como um despertador) para se poder responder por voz.
         // Com o telemóvel em uso, o Android mostra só a notificação no topo.
-        if (Store.settings(c).optBoolean("lockAlert", true)) {
+        // o resumo do dia não abre por cima do ecrã de bloqueio (só fala e fica na notificação)
+        if (Store.settings(c).optBoolean("lockAlert", true) && !e.optString("rid").startsWith("brief")) {
             Intent fi = new Intent(c, MainActivity.class)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP)
                     .putExtra("alert", rid);
