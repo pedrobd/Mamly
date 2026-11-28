@@ -83,15 +83,21 @@ public class Bridge {
         });
     }
 
-    /** «Enviar diagnóstico»: abre o email/WhatsApp com o texto já pronto (vai para ola@mamly.app se for email). */
+    /** «Enviar diagnóstico»: só por email, para o endereço do Mamly (nunca WhatsApp nem outras apps). */
     @JavascriptInterface
     public void shareDiag(String text) {
         a.runOnUiThread(() -> {
-            Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain")
-                    .putExtra(Intent.EXTRA_EMAIL, new String[]{Lang.t(a, "ola@mamly.app", "hello@mamly.app")})
-                    .putExtra(Intent.EXTRA_SUBJECT, Lang.t(a, "Diagnóstico do Mamly", "Mamly diagnostics"))
+            String to = Lang.t(a, "ola@mamly.app", "hello@mamly.app");
+            String subject = Lang.t(a, "Diagnóstico do Mamly", "Mamly diagnostics");
+            Intent mail = new Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"))
+                    .putExtra(Intent.EXTRA_EMAIL, new String[]{to})
+                    .putExtra(Intent.EXTRA_SUBJECT, subject)
                     .putExtra(Intent.EXTRA_TEXT, text);
-            a.startActivity(Intent.createChooser(send, Lang.t(a, "Enviar diagnóstico", "Send diagnostics")));
+            try { a.startActivity(Intent.createChooser(mail, Lang.t(a, "Enviar por email", "Send by email"))); }
+            catch (Exception e) {
+                try { a.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("mailto:" + to + "?subject=" + Uri.encode(subject) + "&body=" + Uri.encode(text)))); }
+                catch (Exception ignored) {}
+            }
         });
     }
 

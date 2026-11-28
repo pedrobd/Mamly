@@ -595,3 +595,13 @@ button { cursor: pointer; }
 .backup-actions > .btn, .set-actions > .btn { margin: 0 10px 10px 0; }
 .set-group .backup-actions { margin-bottom: -10px; }
 .set-group .social-row { display: flex; }
+
+/* «Os avisos não tocam?» e «Sobre»: espaço com margens (o gap dentro de <details> falha em alguns Android) */
+.diag-box[open] { display: block; }
+.diag-box > :not(summary) { margin-top: 12px; margin-bottom: 0; }
+.diag-box > .btn { display: inline-flex; }
+.diag-box .diag-simple li + li { margin-top: 8px; }
+.diag-box .diag-simple { display: block; }
+.diag-tech[open] > * + * { margin-top: 10px; }
+.diag-tech > summary { margin-top: 4px; }
+.about[open] > summary { margin-bottom: 8px; }
