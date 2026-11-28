@@ -29,7 +29,7 @@ public class MicWidget extends AppWidgetProvider {
         int days = (int) Math.round((startOfDay(b) - startOfDay(a)) / 86400000.0);
         String day = days == 0 ? "" : days == 1 ? (en ? "tomorrow " : "amanhã ")
                 : b.getDisplayName(java.util.Calendar.DAY_OF_WEEK, java.util.Calendar.SHORT, en ? java.util.Locale.ENGLISH : new java.util.Locale("pt", "PT")) + " ";
-        return task + " · " + day + Msg.hm(best);
+        return "⏰ " + task + " · " + day + Msg.hm(best);
     }
 
     private static long startOfDay(java.util.Calendar k) {

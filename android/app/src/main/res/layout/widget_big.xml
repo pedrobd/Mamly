@@ -2,6 +2,7 @@
 <!-- Widget grande (2×2): cartão em degradê, «mamly», botão do microfone e «Toca e fala» -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
+    android:forceDarkAllowed="false"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_card"
@@ -41,13 +42,25 @@
             android:id="@+id/widget_next"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="3dp"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp"
-            android:maxLines="1"
-            android:ellipsize="end"
-            android:textColor="#B3FCFBF6"
+            android:layout_marginTop="6dp"
+            android:layout_marginStart="10dp"
+            android:layout_marginEnd="10dp"
+            android:background="@drawable/widget_next_bg"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:paddingTop="4dp"
+            android:paddingBottom="4dp"
+            android:singleLine="true"
+            android:ellipsize="marquee"
+            android:marqueeRepeatLimit="marquee_forever"
+            android:focusable="true"
+            android:focusableInTouchMode="true"
+            android:scrollHorizontally="true"
+            android:textColor="#FCFBF6"
             android:textSize="12sp"
-            android:text="" />
+            android:textStyle="bold"
+            android:text="">
+            <requestFocus />
+        </TextView>
     </LinearLayout>
 </FrameLayout>

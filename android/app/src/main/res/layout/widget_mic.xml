@@ -2,6 +2,7 @@
 <!-- Widget do ecrã principal: «mamly» por cima e o botão do microfone da app. Tocas e o Mamly abre logo a ouvir. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
+    android:forceDarkAllowed="false"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
