@@ -13,7 +13,7 @@
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(reminders)); } catch (e) {} syncNative(); };
   const saveSettings = () => { try { localStorage.setItem(SKEY, JSON.stringify(settings)); } catch (e) {} syncNative(); };
   let reminders = load(KEY, []);
-  const settings = Object.assign({ name: '', voiceURI: '', rate: 1, repeat: 1, chime: true, listenAfter: true, lockAlert: true, quietOn: true, quietFrom: '23:00', quietTo: '08:00', alarmVolume: true, nativeVoice: '', momMode: false, lang: 'auto', briefOn: false, briefAt: '08:30', calOn: false, calIds: null, calLeads: ['1d', '1h'], calHour: '09:00', calDone: [] }, load(SKEY, {}));
+  const settings = Object.assign({ name: '', voiceURI: '', rate: 1, repeat: 1, chime: true, listenAfter: true, lockAlert: true, quietOn: true, quietAll: false, quietFrom: '23:00', quietTo: '08:00', alarmVolume: true, nativeVoice: '', momMode: false, lang: 'auto', briefOn: false, briefAt: '08:30', calOn: false, calIds: null, calLeads: ['1d', '1h'], calHour: '09:00', calDone: [] }, load(SKEY, {}));
 
   // ---------- língua ----------
   // 'auto' segue a língua do telemóvel: português se for pt-*, inglês em todas as outras.
@@ -121,6 +121,7 @@
       // horas de silêncio: só calam as repetições automáticas (não na 1.ª hora depois de criar o lembrete)
       .filter(e => !((e.kind === 'regular' || e.kind === 'nag') && inQuiet(e.at) && e.at - (r.createdAt || 0) > 60 * MIN))
       .map(dndShift).filter(Boolean)
+      .map(e => quietShift(r, e)).filter(Boolean)
       .sort((a, b) => a.at - b.at);
   }
   // Se não respondes a um aviso com hora marcada, volta a lembrar aos 10, 20 e 30 minutos («Ainda não me disseste…»)
@@ -137,6 +138,29 @@
     if (!d || e.at < d.from || e.at >= d.to) return e;
     if (e.kind === 'regular' || e.kind === 'final' || e.kind === 'nag') return null;
     return { at: d.to, kind: e.kind };
+  }
+  // «Silêncio total»: de noite nada toca; o que tinha hora marcada passa para o fim do silêncio («Tinhas marcado para as 23:02…»)
+  const quietAllOn = () => !!(settings.quietOn && settings.quietAll);
+  function quietEnd(t) {
+    const [h, m] = String(settings.quietTo || '08:00').split(':').map(Number);
+    const d = new Date(t); d.setHours(h || 0, m || 0, 0, 0);
+    if (d.getTime() <= t) d.setDate(d.getDate() + 1);
+    return d.getTime();
+  }
+  function quietShift(r, e) {
+    if (!quietAllOn() || r.ignoreQuiet || e.kind === 'regular' || !inQuiet(e.at)) return e;
+    if (e.kind === 'nag') return null;
+    return Object.assign({}, e, { at: quietEnd(e.at), wasAt: e.at });
+  }
+  // Ao marcar: se o próximo aviso cai nas horas de silêncio, diz logo («só te aviso às 8:00»)
+  function quietWarn(r) {
+    if (!quietAllOn() || r.ignoreQuiet) return '';
+    const e = pending(r).find(x => x.wasAt && x.kind !== 'nag');
+    if (!e) return '';
+    setTimeout(() => toast(L('Às ', 'At ') + hm(e.wasAt) + L(' é hora de silêncio: aviso às ', ' it\'s quiet time: reminding at ') + hm(e.at), [
+      { label: L('Tocar mesmo assim', 'Ring anyway'), fn: () => { r.ignoreQuiet = true; save(); render(); speak(L('Combinado, este toca mesmo de noite.', 'Okay, this one will ring even at night.')); } },
+    ], 12000), 300);
+    return L(' Atenção: às ', ' Heads up: ') + sayTime(e.wasAt) + L(' é hora de silêncio, por isso só te aviso às ', ' is during quiet hours, so I\'ll remind you at ') + sayTime(e.at) + '.';
   }
   function inQuiet(t) {
     if (!settings.quietOn) return false;
@@ -890,7 +914,7 @@
       { label: L('Editar', 'Edit'), fn: () => openEdit(r) },
       { label: L('Desfazer', 'Undo'), fn: () => { removeReminder(r); speak(L('Desfeito.', 'Undone.')); } },
     ]);
-    await speak(confirmation(r));
+    await speak(confirmation(r) + quietWarn(r));
   }
 
   const NO_TIME_RE = /^(?:tanto faz|n[ãa]o sei|qualquer (?:hora|altura)|quando quiseres|whatever|any ?time|i don'?t know|don'?t know|doesn'?t matter|não interessa)/;
@@ -935,7 +959,7 @@
       { label: L('Editar', 'Edit'), fn: () => openEdit(r) },
       { label: L('Desfazer', 'Undo'), fn: () => { removeReminder(r); speak(L('Desfeito.', 'Undone.')); } },
     ]);
-    await speak(confirmation(r));
+    await speak(confirmation(r) + quietWarn(r));
   }
 
   // ---------- não incomodar (por voz) ----------
@@ -1034,7 +1058,7 @@
     save(); render();
     nativeLog(L('Mudado por voz: ', 'Moved by voice: ') + r.text + ' → ' + hm(r.firstAt));
     toast(L('Mudado: ', 'Moved: ') + r.text + ' · ' + (dayWord(r.firstAt) || '') + hm(r.firstAt), [{ label: L('Desfazer', 'Undo'), fn: () => { Object.assign(r, copy); save(); render(); speak(L('Desfeito.', 'Undone.')); } }]);
-    await speak(L('Feito, mudei. ', 'Done, moved. ') + confirmation(r));
+    await speak(L('Feito, mudei. ', 'Done, moved. ') + confirmation(r) + quietWarn(r));
     return true;
   }
 
@@ -1442,6 +1466,7 @@
     r.done = false;
     save(); render();
     toast(L('Guardado', 'Saved'));
+    quietWarn(r);
   }
 
   // ---------- definições ----------
@@ -1481,6 +1506,9 @@
     $('sQuietFrom').value = settings.quietFrom || '23:00';
     $('sQuietTo').value = settings.quietTo || '08:00';
     $('sQuietTimes').hidden = !settings.quietOn;
+    $('sQuietAll').checked = !!settings.quietAll;
+    $('sQuietAllWrap').hidden = !settings.quietOn;
+    $('sQuietHint').textContent = settings.quietAll ? L('Nada toca durante o silêncio: o que tinha hora marcada avisa-te quando o silêncio acabar.', 'Nothing rings during quiet hours: anything set for that time reminds you when they end.') : L('Os avisos com hora marcada (ex.: «às 7h», «todos os dias às 9h») tocam sempre.', 'Reminders set for a specific time (e.g. “at 7”, “every day at 9”) always ring.');
     $('sBrief').checked = !!settings.briefOn;
     $('sBriefAt').value = settings.briefAt || '08:30';
     $('sBriefTime').hidden = !settings.briefOn;
@@ -1544,6 +1572,9 @@
     settings.quietFrom = $('sQuietFrom').value || '23:00';
     settings.quietTo = $('sQuietTo').value || '08:00';
     $('sQuietTimes').hidden = !settings.quietOn;
+    settings.quietAll = $('sQuietAll').checked;
+    $('sQuietAllWrap').hidden = !settings.quietOn;
+    $('sQuietHint').textContent = settings.quietAll ? L('Nada toca durante o silêncio: o que tinha hora marcada avisa-te quando o silêncio acabar.', 'Nothing rings during quiet hours: anything set for that time reminds you when they end.') : L('Os avisos com hora marcada (ex.: «às 7h», «todos os dias às 9h») tocam sempre.', 'Reminders set for a specific time (e.g. “at 7”, “every day at 9”) always ring.');
     settings.briefOn = $('sBrief').checked;
     settings.briefAt = $('sBriefAt').value || '08:30';
     $('sBriefTime').hidden = !settings.briefOn;
@@ -1841,7 +1872,9 @@
           const p = e.kind === 'regular' ? progressInfo(r, e.at) : null;
           events.push({
             rid: r.id, at: e.at, kind: e.kind, task: r.text, end: r.end || 0, hasDeadline: !!r.hasDeadline,
-            say: r.say ? withName(r.say) : '', nth: p ? p.nth : 0, last: !!(p && p.last), left: p ? p.left : 0,
+            say: e.wasAt ? L('Tinhas marcado para as ', 'You had this set for ') + sayTime(e.wasAt) + '. ' + (r.say ? withName(r.say) : message(r, e.kind))
+                         : r.say ? withName(r.say) : '',
+            nth: p ? p.nth : 0, last: !!(p && p.last), left: p ? p.left : 0,
           });
         });
       });
@@ -2163,7 +2196,7 @@
     'De 30 em 30 segundos': 'Every 30 seconds', 'De minuto a minuto': 'Every minute', 'De 5 em 5 min': 'Every 5 min', 'De 10 em 10 min': 'Every 10 min',
     'De 15 em 15 min': 'Every 15 min', 'De meia em meia hora': 'Every half hour', 'De 45 em 45 min': 'Every 45 min', 'De hora a hora': 'Every hour',
     'De hora e meia em hora e meia': 'Every hour and a half', 'De 2 em 2 horas': 'Every 2 hours', 'De 3 em 3 horas': 'Every 3 hours',
-    '📅 Do calendário': '📅 From your calendar', '☀️ Resumo do dia': '☀️ Daily summary', '· Diz-te de manhã o que tens nesse dia': '· Tells you each morning what your day looks like', 'À hora': 'At', 'Também podes perguntar: «o que tenho hoje?», «e amanhã?», «esta semana?».': 'You can also ask: “what do I have today?”, “and tomorrow?”, “this week?”.', '🛠️ Os avisos não tocam?': '🛠️ Reminders not ringing?', 'Primeiro experimenta o teste: carrega no botão, desliga o ecrã e espera. Se ouvires a voz, está tudo a funcionar.': 'Try the test first: tap the button, turn the screen off and wait. If you hear the voice, everything works.', 'Se continuar a falhar, envia-nos o diagnóstico por email (não inclui os teus lembretes) e nós ajudamos.': "If it still fails, email us the diagnostics (it doesn't include your reminders) and we'll help.", 'Enviar diagnóstico por email': 'Email diagnostics', 'Detalhes técnicos': 'Technical details', '💾 Cópia de segurança': '💾 Backup', 'Vais mudar de telemóvel? Guarda uma cópia dos teus lembretes e definições (por exemplo no Google Drive ou enviada para ti por email) e, no telemóvel novo, carrega em «Restaurar».': 'Changing phones? Save a copy of your reminders and settings (for example to Google Drive or emailed to yourself) and, on the new phone, tap “Restore”.', 'Guardar cópia': 'Save backup', '📲 Ainda mais rápido': '📲 Even faster', 'Põe o botão do Mamly no ecrã principal: mantém o dedo num espaço vazio → «Widgets» → Mamly. Tocas e ele abre logo a ouvir. Também podes manter o dedo no ícone do Mamly → «Novo lembrete».': 'Put the Mamly button on your home screen: long-press an empty spot → “Widgets” → Mamly. Tap it and it opens already listening. You can also long-press the Mamly icon → “New reminder”.', 'Restaurar': 'Restore',
+    '📅 Do calendário': '📅 From your calendar', '☀️ Resumo do dia': '☀️ Daily summary', 'Silêncio total': 'Total silence', '· também calar os avisos com hora marcada': '· also silence reminders set for a specific time', '· Diz-te de manhã o que tens nesse dia': '· Tells you each morning what your day looks like', 'À hora': 'At', 'Também podes perguntar: «o que tenho hoje?», «e amanhã?», «esta semana?».': 'You can also ask: “what do I have today?”, “and tomorrow?”, “this week?”.', '🛠️ Os avisos não tocam?': '🛠️ Reminders not ringing?', 'Primeiro experimenta o teste: carrega no botão, desliga o ecrã e espera. Se ouvires a voz, está tudo a funcionar.': 'Try the test first: tap the button, turn the screen off and wait. If you hear the voice, everything works.', 'Se continuar a falhar, envia-nos o diagnóstico por email (não inclui os teus lembretes) e nós ajudamos.': "If it still fails, email us the diagnostics (it doesn't include your reminders) and we'll help.", 'Enviar diagnóstico por email': 'Email diagnostics', 'Detalhes técnicos': 'Technical details', '💾 Cópia de segurança': '💾 Backup', 'Vais mudar de telemóvel? Guarda uma cópia dos teus lembretes e definições (por exemplo no Google Drive ou enviada para ti por email) e, no telemóvel novo, carrega em «Restaurar».': 'Changing phones? Save a copy of your reminders and settings (for example to Google Drive or emailed to yourself) and, on the new phone, tap “Restore”.', 'Guardar cópia': 'Save backup', '📲 Ainda mais rápido': '📲 Even faster', 'Põe o botão do Mamly no ecrã principal: mantém o dedo num espaço vazio → «Widgets» → Mamly. Tocas e ele abre logo a ouvir. Também podes manter o dedo no ícone do Mamly → «Novo lembrete».': 'Put the Mamly button on your home screen: long-press an empty spot → “Widgets” → Mamly. Tap it and it opens already listening. You can also long-press the Mamly icon → “New reminder”.', 'Restaurar': 'Restore',
     'Dia': 'Day', 'Dias': 'Days', 'Em dias da semana': 'On days of the week', 'Das': 'From', 'Primeiro aviso': 'First reminder', 'Até às': 'Until', 'É um prazo (avisa 15 min antes e à hora limite)': "It's a deadline (reminds you 15 min before and at the time)",
     'Apagar': 'Delete', 'Partilhar': 'Share', 'Cancelar': 'Cancel', 'Guardar': 'Save',
     'Recebeste um lembrete': 'You got a reminder', 'Se aceitares, o Mamly lembra-te disto como se o tivesses criado tu.': "If you accept, Mamly will remind you as if you'd created it yourself.",

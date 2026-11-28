@@ -344,7 +344,8 @@
             <label>Das <input id="sQuietFrom" type="time" value="23:00"></label>
             <label>Até às <input id="sQuietTo" type="time" value="08:00"></label>
           </div>
-          <p class="quiet-hint">Os avisos com hora marcada (ex.: «às 7h», «todos os dias às 9h») tocam sempre.</p>
+          <label class="toggle" id="sQuietAllWrap"><input id="sQuietAll" type="checkbox"> <span><b>Silêncio total</b> <span>· também calar os avisos com hora marcada</span></span></label>
+          <p class="quiet-hint" id="sQuietHint">Os avisos com hora marcada (ex.: «às 7h», «todos os dias às 9h») tocam sempre.</p>
           <p class="quiet-hint">Para uma pausa, diz ao microfone: «não me incomodes das 15h às 16h» ou «durante 1 hora».</p>
         </div>
         <div class="quiet" id="sBriefWrap" hidden>
