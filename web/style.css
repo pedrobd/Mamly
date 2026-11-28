@@ -585,3 +585,13 @@ button { cursor: pointer; }
 .set-group .quiet, .set-group .backup { border: 0; padding: 0; background: none; }
 .set-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .set-actions .btn[hidden] { display: none; }
+
+/* «Mais» e restantes blocos: espaço entre títulos, textos e botões só com margens (sem depender de gap) */
+.set-group .backup > * { margin-top: 0; margin-bottom: 0; }
+.set-group .backup > * + * { margin-top: 10px; }
+.set-group > .backup + .backup, .set-group > .backup + .social-row, .set-group > .social-row + * { margin-top: 24px; }
+.set-group .backup-title { margin: 0; }
+.backup-actions, .set-actions { display: flex; flex-wrap: wrap; gap: 0; }
+.backup-actions > .btn, .set-actions > .btn { margin: 0 10px 10px 0; }
+.set-group .backup-actions { margin-bottom: -10px; }
+.set-group .social-row { display: flex; }

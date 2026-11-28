@@ -10,8 +10,8 @@ android {
         applicationId 'pt.pedrobd.lembrame'
         minSdk 26
         targetSdk 36
-        versionCode 66
-        versionName '3.45'
+        versionCode 67
+        versionName '3.46'
     }
 
     // A chave de assinatura não está no repositório em claro: o GitHub Actions desencripta
