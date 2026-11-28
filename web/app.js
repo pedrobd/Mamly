@@ -896,9 +896,12 @@
   const NO_TIME_RE = /^(?:tanto faz|n[ãa]o sei|qualquer (?:hora|altura)|quando quiseres|whatever|any ?time|i don'?t know|don'?t know|doesn'?t matter|não interessa)/;
   async function askTime(r, text, p) {
     const tomorrow = r.firstAt - Date.now() > 12 * 3600e3;
-    await speak(settings.momMode
-      ? L('Está bem, ' + momName() + '. A que horas te lembro' + (tomorrow ? ', amanhã?' : '?'), 'Okay, ' + momName() + '. What time should I remind you' + (tomorrow ? ' tomorrow?' : '?'))
-      : L('Combinado. A que horas te lembro' + (tomorrow ? ', amanhã?' : '?'), 'Okay. What time should I remind you' + (tomorrow ? ' tomorrow?' : '?')));
+    // pergunta com exemplos, para se perceber que é para dizer uma hora
+    const task = softLower(r.text);
+    const ex = tomorrow ? L(' Diz, por exemplo, «às 10» ou «às 3 da tarde».', ' Say, for example, “at 10” or “at 3 pm”.')
+                        : L(' Diz, por exemplo, «às 5 da tarde» ou «daqui a meia hora».', ' Say, for example, “at 5 pm” or “in half an hour”.');
+    await speak((settings.momMode ? L('Está bem, ' + momName() + ': ', 'Okay, ' + momName() + ': ') : L('Combinado: ', 'Okay: ')) + task + '. '
+      + (tomorrow ? L('A que horas queres que te lembre amanhã?', 'What time tomorrow should I remind you?') : L('A que horas queres que te lembre?', 'What time should I remind you?')) + ex);
     if (!reminders.includes(r)) return;
     let ans = '';
     micBusy = true;

@@ -308,6 +308,8 @@
       /^\s*(?:ok|olá|ola|ei|hey|então|olha|ouve)[,!]?\s+/,
       /^\s*(?:re)?(?:lembra|lembrar|avisa|avisar|recorda|recordar)[- ]?(?:-?me|me)?\s*(?:de que|que|de|para|disto|disso)?\s+/,
       /^\s*(?:eu\s+)?(?:tenho|tens|preciso|precisas)\s+(?:de|que)\s+/,
+      // «quero ir à praia», «queria ligar à mãe», «gostava de ler» → «ir à praia», «ligar à mãe», «ler»
+      /^\s*(?:eu\s+)?(?:quero|queria|gostava\s+de|preciso)\s+(?=[a-záéíóúâêôãõç]*(?:ar|er|ir|or|ôr|pôr)\b)/,
       /^\s*(?:não\s+)?(?:me\s+)?(?:posso|quero)\s+(?:me\s+)?esquecer(?:-me)?\s*(?:de que|de|que)?\s+/,
       /^\s*(?:que|de|e|para|a)\s+/,
     ];
