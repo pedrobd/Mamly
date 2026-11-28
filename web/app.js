@@ -1070,7 +1070,7 @@
     const [a, b, label, withDay] = win;
     const items = itemsBetween(a, b);
     if (!items.length) return speak(label + L(' não tens nada marcado.', " you have nothing scheduled."));
-    await speak(label + L(' tens ', ' you have ') + items.length + (items.length === 1 ? L(' coisa: ', ' thing: ') : L(' coisas: ', ' things: ')) + sayItems(items, withDay) + '.');
+    await speak(label + L(' tens ', ' you have ') + items.length + (items.length === 1 ? L(' evento: ', ' event: ') : L(' eventos: ', ' events: ')) + sayItems(items, withDay) + '.');
   }
 
   async function readList(t) {
@@ -1809,13 +1809,13 @@
     const rd = new FileReader(); rd.onload = () => restoreBackup(String(rd.result || '')); rd.readAsText(f);
   });
 
-  // ---------- resumo do dia em voz alta («Bom dia, Pedro! Hoje tens 3 coisas: …») ----------
+  // ---------- resumo do dia em voz alta («Bom dia, Pedro! Hoje tens 3 eventos: …») ----------
   function briefText(from, to) {
     const items = itemsBetween(from, to);
     const hi = settings.momMode ? L('Bom dia, ' + momName() + '! ', 'Good morning, ' + momName() + '! ')
       : L('Bom dia' + (settings.name ? ', ' + settings.name : '') + '! ', 'Good morning' + (settings.name ? ', ' + settings.name : '') + '! ');
     if (!items.length) return hi + L('Hoje não tens nada marcado. Aproveita o dia!', 'You have nothing scheduled today. Enjoy your day!');
-    return hi + L('Hoje tens ', 'Today you have ') + items.length + (items.length === 1 ? L(' coisa: ', ' thing: ') : L(' coisas: ', ' things: ')) + sayItems(items) + L('. Vamos a isso!', ". Let's do this!");
+    return hi + L('Hoje tens ', 'Today you have ') + items.length + (items.length === 1 ? L(' evento: ', ' event: ') : L(' eventos: ', ' events: ')) + sayItems(items) + L('. Vamos a isso!', ". Let's do this!");
   }
   // os próximos 3 resumos vão para o Android (falam mesmo com a app fechada); o texto é refeito sempre que algo muda
   function briefEvents(now) {
