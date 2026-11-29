@@ -4,6 +4,8 @@ Lembretes **falados** para quem se esquece de tudo (feito a pensar em PHDA).
 Dizes ao microfone o que tens de fazer — *"de 30 em 30 minutos das 13h às 17h avisa-me para pagar a conta da luz"* — e a app
 lembra-te em voz alta à hora certa, mesmo com o telemóvel bloqueado.
 
+📋 **[Lista de funcionalidades](store/FUNCIONALIDADES.md)** · 📸 [Posts do Instagram](store/out/instagram-pack/legendas.txt)
+
 ## Instalar (Android)
 
 Abre no telemóvel: **https://github.com/pedrobd/mamly/releases/download/mamly/Mamly.apk**
