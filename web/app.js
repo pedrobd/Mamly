@@ -1683,6 +1683,62 @@
   });
 
   $('keepAwake').addEventListener('click', () => setAwake(!wantAwake));
+  // ---------- «O que posso dizer?»: os comandos principais, com ▶ para experimentar ----------
+  function helpSections() {
+    const run = (pt, en, note) => ({ say: L(pt, en), note: note || '', run: true });
+    const tip = (pt, en, note) => ({ say: L(pt, en), note: note || '', run: false });
+    return [
+      [L('➕ Criar um lembrete', '➕ Create a reminder'), [
+        run('Daqui a 20 minutos tirar a roupa da máquina', 'In 20 minutes take the laundry out'),
+        run('Às 18h ir ao supermercado', 'At 6pm go to the supermarket'),
+        run('Amanhã às 9 ligar ao dentista', 'Tomorrow at 9 call the dentist'),
+        run('No dia 30 de dezembro às 15h ir ao banco', 'On December 30 at 3pm go to the bank'),
+        run('Ir à praia', 'Go to the beach', L('Sem hora: eu pergunto a que horas', 'No time: I ask you when')),
+      ]],
+      [L('🔁 Repetir', '🔁 Repeat'), [
+        run('De hora a hora até às 18h beber água', 'Every hour until 6pm drink water'),
+        run('De 20 em 20 minutos durante 2 horas comer um gel', 'Every 20 minutes for 2 hours take a gel'),
+        run('Todos os dias às 9h tomar a medicação', 'Every day at 9 take my meds'),
+        run('De segunda a sexta às 8h levar os miúdos', 'On weekdays at 8 take the kids to school'),
+        run('Todos os dias menos ao fim de semana às 7h correr', 'Every day except weekends at 7 go running'),
+        run('Dia 5 de cada mês pagar a renda', 'On the 5th of every month pay the rent'),
+      ]],
+      [L('✅ Quando o aviso toca', '✅ When a reminder rings'), [
+        tip('Feito', 'Done', L('Fica feito', 'It\'s ticked off')),
+        tip('Adia 15 minutos', 'Snooze 15 minutes', L('Volta a lembrar daqui a 15 minutos', 'Reminds you again in 15 minutes')),
+        tip('Feito padaria · Feito tudo', 'Done bakery · All done', L('Quando há vários avisos juntos', 'When several ring together')),
+      ]],
+      [L('✏️ Mudar e apagar', '✏️ Change and delete'), [
+        tip('Muda o dentista para as 5', 'Move the dentist to 5'),
+        tip('Adia o ginásio para sexta', 'Move the gym to Friday'),
+        tip('Apaga o supermercado', 'Delete the supermarket'),
+        tip('Já fiz o supermercado', 'I did the supermarket'),
+      ]],
+      [L('❓ Perguntar', '❓ Ask'), [
+        run('O que tenho hoje?', 'What do I have today?'),
+        run('O que tenho amanhã?', 'What do I have tomorrow?'),
+        run('O que tenho esta semana?', 'What do I have this week?'),
+      ]],
+      [L('🤫 Sossego', '🤫 Quiet'), [
+        run('Não me incomodes durante 1 hora', "Don't disturb me for 1 hour"),
+        run('Já podes incomodar', 'You can disturb me'),
+      ]],
+    ];
+  }
+  function openHelp() {
+    $('helpList').innerHTML = helpSections().map(([title, items]) => '<h3>' + esc(title) + '</h3><ul>' + items.map((x, i) =>
+      '<li><span>«' + esc(x.say) + '»' + (x.note ? '<small>' + esc(x.note) + '</small>' : '') + '</span>'
+      + (x.run ? '<button type="button" data-try="' + esc(x.say) + '" aria-label="' + L('Experimentar', 'Try it') + '">▶</button>' : '') + '</li>').join('') + '</ul>').join('');
+    $('helpDlg').showModal();
+  }
+  $('openHelp').addEventListener('click', () => { unlock(); openHelp(); });
+  $('emptyHelp').addEventListener('click', () => { unlock(); openHelp(); });
+  $('helpList').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-try]'); if (!b) return;
+    $('helpDlg').close();
+    $('transcript').textContent = '“' + b.dataset.try + '”';
+    handleInput(b.dataset.try).then(() => hideTranscriptSoon());
+  });
   $('enableNotif').addEventListener('click', async () => {
     try { await Notification.requestPermission(); } catch (e) {}
     updateNotifButton();
@@ -2196,7 +2252,7 @@
     'De 30 em 30 segundos': 'Every 30 seconds', 'De minuto a minuto': 'Every minute', 'De 5 em 5 min': 'Every 5 min', 'De 10 em 10 min': 'Every 10 min',
     'De 15 em 15 min': 'Every 15 min', 'De meia em meia hora': 'Every half hour', 'De 45 em 45 min': 'Every 45 min', 'De hora a hora': 'Every hour',
     'De hora e meia em hora e meia': 'Every hour and a half', 'De 2 em 2 horas': 'Every 2 hours', 'De 3 em 3 horas': 'Every 3 hours',
-    '📅 Do calendário': '📅 From your calendar', '☀️ Resumo do dia': '☀️ Daily summary', 'Silêncio total': 'Total silence', '· também calar os avisos com hora marcada': '· also silence reminders set for a specific time', '· Diz-te de manhã o que tens nesse dia': '· Tells you each morning what your day looks like', 'À hora': 'At', 'Também podes perguntar: «o que tenho hoje?», «e amanhã?», «esta semana?».': 'You can also ask: “what do I have today?”, “and tomorrow?”, “this week?”.', '🛠️ Os avisos não tocam?': '🛠️ Reminders not ringing?', 'Primeiro experimenta o teste: carrega no botão, desliga o ecrã e espera. Se ouvires a voz, está tudo a funcionar.': 'Try the test first: tap the button, turn the screen off and wait. If you hear the voice, everything works.', 'Se continuar a falhar, envia-nos o diagnóstico por email (não inclui os teus lembretes) e nós ajudamos.': "If it still fails, email us the diagnostics (it doesn't include your reminders) and we'll help.", 'Enviar diagnóstico por email': 'Email diagnostics', 'Detalhes técnicos': 'Technical details', '💾 Cópia de segurança': '💾 Backup', 'Vais mudar de telemóvel? Guarda uma cópia dos teus lembretes e definições (por exemplo no Google Drive ou enviada para ti por email) e, no telemóvel novo, carrega em «Restaurar».': 'Changing phones? Save a copy of your reminders and settings (for example to Google Drive or emailed to yourself) and, on the new phone, tap “Restore”.', 'Guardar cópia': 'Save backup', '📲 Ainda mais rápido': '📲 Even faster', 'Põe o botão do Mamly no ecrã principal: mantém o dedo num espaço vazio → «Widgets» → Mamly. Tocas e ele abre logo a ouvir. Também podes manter o dedo no ícone do Mamly → «Novo lembrete».': 'Put the Mamly button on your home screen: long-press an empty spot → “Widgets” → Mamly. Tap it and it opens already listening. You can also long-press the Mamly icon → “New reminder”.', 'Restaurar': 'Restore',
+    '📅 Do calendário': '📅 From your calendar', 'O que posso dizer?': 'What can I say?', 'Carrega no microfone e fala como falarias com uma pessoa. Toca em ▶ para experimentar.': 'Tap the microphone and talk like you would to a person. Tap ▶ to try it.', '💡 Ver tudo o que podes dizer': '💡 See everything you can say', '☀️ Resumo do dia': '☀️ Daily summary', 'Silêncio total': 'Total silence', '· também calar os avisos com hora marcada': '· also silence reminders set for a specific time', '· Diz-te de manhã o que tens nesse dia': '· Tells you each morning what your day looks like', 'À hora': 'At', 'Também podes perguntar: «o que tenho hoje?», «e amanhã?», «esta semana?».': 'You can also ask: “what do I have today?”, “and tomorrow?”, “this week?”.', '🛠️ Os avisos não tocam?': '🛠️ Reminders not ringing?', 'Primeiro experimenta o teste: carrega no botão, desliga o ecrã e espera. Se ouvires a voz, está tudo a funcionar.': 'Try the test first: tap the button, turn the screen off and wait. If you hear the voice, everything works.', 'Se continuar a falhar, envia-nos o diagnóstico por email (não inclui os teus lembretes) e nós ajudamos.': "If it still fails, email us the diagnostics (it doesn't include your reminders) and we'll help.", 'Enviar diagnóstico por email': 'Email diagnostics', 'Detalhes técnicos': 'Technical details', '💾 Cópia de segurança': '💾 Backup', 'Vais mudar de telemóvel? Guarda uma cópia dos teus lembretes e definições (por exemplo no Google Drive ou enviada para ti por email) e, no telemóvel novo, carrega em «Restaurar».': 'Changing phones? Save a copy of your reminders and settings (for example to Google Drive or emailed to yourself) and, on the new phone, tap “Restore”.', 'Guardar cópia': 'Save backup', '📲 Ainda mais rápido': '📲 Even faster', 'Põe o botão do Mamly no ecrã principal: mantém o dedo num espaço vazio → «Widgets» → Mamly. Tocas e ele abre logo a ouvir. Também podes manter o dedo no ícone do Mamly → «Novo lembrete».': 'Put the Mamly button on your home screen: long-press an empty spot → “Widgets” → Mamly. Tap it and it opens already listening. You can also long-press the Mamly icon → “New reminder”.', 'Restaurar': 'Restore',
     'Dia': 'Day', 'Dias': 'Days', 'Em dias da semana': 'On days of the week', 'Das': 'From', 'Primeiro aviso': 'First reminder', 'Até às': 'Until', 'É um prazo (avisa 15 min antes e à hora limite)': "It's a deadline (reminds you 15 min before and at the time)",
     'Apagar': 'Delete', 'Partilhar': 'Share', 'Cancelar': 'Cancel', 'Guardar': 'Save',
     'Recebeste um lembrete': 'You got a reminder', 'Se aceitares, o Mamly lembra-te disto como se o tivesses criado tu.': "If you accept, Mamly will remind you as if you'd created it yourself.",
