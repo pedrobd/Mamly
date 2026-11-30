@@ -35,8 +35,13 @@
     if (diff === 0) return '';
     if (diff === 1) return L('amanhã ', 'tomorrow ');
     if (diff === -1) return L('ontem ', 'yesterday ');
-    // mais de uma semana: diz também o mês («segunda-feira, 30 de novembro»)
-    return d.toLocaleDateString(L('pt-PT', 'en-GB'), Math.abs(diff) > 6 ? { weekday: 'long', day: 'numeric', month: 'long' } : { weekday: 'long', day: 'numeric' }) + ' ';
+    // «quarta-feira, dia 2» (e o mês, se for daqui a mais de uma semana: «segunda-feira, dia 30 de novembro»)
+    if (!EN) {
+      const wd = d.toLocaleDateString('pt-PT', { weekday: 'long' });
+      const mo = Math.abs(diff) > 6 ? ' de ' + d.toLocaleDateString('pt-PT', { month: 'long' }) : '';
+      return wd + ', dia ' + d.getDate() + mo + ' ';
+    }
+    return d.toLocaleDateString('en-GB', Math.abs(diff) > 6 ? { weekday: 'long', day: 'numeric', month: 'long' } : { weekday: 'long', day: 'numeric' }) + ' ';
   };
   const sayTime = (t) => {
     const d = new Date(t), h = d.getHours(), m = d.getMinutes();
