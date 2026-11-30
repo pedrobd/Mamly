@@ -153,7 +153,7 @@
     }
     // a weekday, once: "on friday at 10", "next monday", "this friday"
     if (!recur && !dayOffset) {
-      const wd = cut(new RegExp('\\s(?:on|this|next|on next)\\s+(sunday|monday|tuesday|wednesday|thursday|friday|saturday)(?=[\\s,.!?])'));
+      const wd = cut(new RegExp('(?:^\\s*|\\s(?:on|this|next|on next)\\s+)(sunday|monday|tuesday|wednesday|thursday|friday|saturday)(?=[\\s,.!?])'));
       if (wd) { const d = dowOfEn(wd[1]); const diff = (d - new Date(now).getDay() + 7) % 7; dayOffset = diff === 0 ? 7 : diff; }
     }
 

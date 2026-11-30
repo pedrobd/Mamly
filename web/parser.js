@@ -155,7 +155,8 @@
     }
     // um dia da semana, uma só vez: «na sexta às 10h», «na próxima segunda»
     if (!recur && !dayOffset) {
-      const wd = cut(new RegExp('\\s(?:na|no|nesta|neste|esta|este|na próxima|no próximo|próxima|próximo)\\s+(' + DOWRE_PT + ')(?=[\\s,.!?])(?!\\s+(?:vez|vezes|parte|via|mão|metade|opção|hipótese|oportunidade))'));
+      // também sem «na» no início da frase («quarta-feira às 18h…») e com «à» («à sexta às 10»)
+      const wd = cut(new RegExp('(?:^\\s*|\\s(?:na|no|nesta|neste|esta|este|à|a|na próxima|no próximo|próxima|próximo)\\s+)(' + DOWRE_PT + ')(?=[\\s,.!?])(?!\\s+(?:vez|vezes|parte|via|mão|metade|opção|hipótese|oportunidade))'));
       if (wd) { const d = dowOf(wd[1]); if (d != null) { const diff = (d - new Date(now).getDay() + 7) % 7; dayOffset = diff === 0 ? 7 : diff; } }
     }
 
@@ -308,6 +309,8 @@
       /^\s*(?:ok|olá|ola|ei|hey|então|olha|ouve)[,!]?\s+/,
       /^\s*(?:re)?(?:lembra|lembrar|avisa|avisar|recorda|recordar)[- ]?(?:-?me|me)?\s*(?:de que|que|de|para|disto|disso)?\s+/,
       /^\s*(?:eu\s+)?(?:tenho|tens|preciso|precisas)\s+(?:de|que)\s+/,
+      // «lembra-me que tenho aula de inglês» → «Aula de inglês»
+      /^\s*(?:que\s+)?(?:eu\s+)?(?:tenho|tens)\s+(?!de\b|que\b)(?=\S)/,
       // «quero ir à praia», «queria ligar à mãe», «gostava de ler» → «ir à praia», «ligar à mãe», «ler»
       /^\s*(?:eu\s+)?(?:quero|queria|gostava\s+de|preciso)\s+(?=[a-záéíóúâêôãõç]*(?:ar|er|ir|or|ôr|pôr)\b)/,
       /^\s*(?:não\s+)?(?:me\s+)?(?:posso|quero)\s+(?:me\s+)?esquecer(?:-me)?\s*(?:de que|de|que)?\s+/,
