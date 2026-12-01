@@ -33,6 +33,11 @@ Lista para responder depressa quando alguém pergunta.
 - **Apagar:** «apaga o supermercado», com botão Desfazer. ⏳
 - **Perguntar:** «o que tenho hoje?», «e amanhã?», «esta semana?», «na sexta?». ⏳
 
+## 📞 Ligar a partir do aviso ⏳
+- «Às 10h **ligar ao mecânico**» → na hora: «Queres que ligue a Mecânico Zé?». Dizes «sim» (ou tocas em 📞 Ligar) e abre a chamada com o número.
+- Procura o nome nos **contactos do telemóvel** (só leitura). Nunca liga sozinha: és tu que carregas em ligar.
+- Liga-se em Definições → 🔔 Avisos → «📞 Ligar a partir do aviso».
+
 ## 🎉 Motivação (pensada para PHDA)
 - **Cada «feito» tem recompensa:** uma frase positiva, uma animação no ecrã e uma vibração. ⏳
 - **Marcos do dia:** «Primeira do dia!», «Já vais em três hoje!», «Cinco hoje, estás imparável!». ⏳

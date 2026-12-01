@@ -1,0 +1,44 @@
+package pt.pedrobd.lembrame;
+
+import android.Manifest;
+import android.content.Context;
+import android.content.pm.PackageManager;
+import android.database.Cursor;
+import android.net.Uri;
+import android.provider.ContactsContract;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.util.HashSet;
+import java.util.Set;
+
+/** Procura nos contactos do telemóvel (só leitura, nada sai do telemóvel) para «ligar ao mecânico» → número do «Mecânico». */
+final class Contacts {
+    private Contacts() {}
+
+    static boolean granted(Context c) {
+        return c.checkSelfPermission(Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    /** Até 5 contactos com telefone cujo nome encaixa na procura: [{name, number}] */
+    static JSONArray find(Context c, String query) {
+        JSONArray out = new JSONArray();
+        if (!granted(c) || query == null || query.trim().isEmpty()) return out;
+        Uri uri = Uri.withAppendedPath(ContactsContract.CommonDataKinds.Phone.CONTENT_FILTER_URI, Uri.encode(query.trim()));
+        String[] cols = { ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER,
+                ContactsContract.CommonDataKinds.Phone.IS_SUPER_PRIMARY };
+        Set<String> seen = new HashSet<>();
+        try (Cursor cur = c.getContentResolver().query(uri, cols, null, null,
+                ContactsContract.CommonDataKinds.Phone.IS_SUPER_PRIMARY + " DESC")) {
+            while (cur != null && cur.moveToNext() && out.length() < 5) {
+                String name = cur.getString(0), number = cur.getString(1);
+                if (name == null || number == null || !seen.add(name)) continue;
+                out.put(new JSONObject().put("name", name).put("number", number));
+            }
+        } catch (Exception e) {
+            Store.log(c, "Contactos: erro a procurar (" + e.getClass().getSimpleName() + ")");
+        }
+        return out;
+    }
+}

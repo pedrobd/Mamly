@@ -13,7 +13,7 @@
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(reminders)); } catch (e) {} syncNative(); };
   const saveSettings = () => { try { localStorage.setItem(SKEY, JSON.stringify(settings)); } catch (e) {} syncNative(); };
   let reminders = load(KEY, []);
-  const settings = Object.assign({ name: '', voiceURI: '', rate: 1, repeat: 1, chime: true, listenAfter: true, lockAlert: true, quietOn: true, quietAll: false, quietFrom: '23:00', quietTo: '08:00', alarmVolume: true, nativeVoice: '', momMode: false, lang: 'auto', briefOn: false, briefAt: '08:30', calOn: false, calIds: null, calLeads: ['1d', '1h'], calHour: '09:00', calDone: [] }, load(SKEY, {}));
+  const settings = Object.assign({ name: '', voiceURI: '', rate: 1, repeat: 1, chime: true, listenAfter: true, lockAlert: true, quietOn: true, quietAll: false, quietFrom: '23:00', quietTo: '08:00', alarmVolume: true, nativeVoice: '', momMode: false, lang: 'auto', briefOn: false, briefAt: '08:30', callOn: false, calOn: false, calIds: null, calLeads: ['1d', '1h'], calHour: '09:00', calDone: [] }, load(SKEY, {}));
 
   // ---------- língua ----------
   // 'auto' segue a língua do telemóvel: português se for pt-*, inglês em todas as outras.
@@ -447,6 +447,7 @@
     let out = list[Math.floor(Math.random() * list.length)];
     if (kind === 'snooze' && dl) out += L(' Tens até às {time}.', ' You have until {time}.');
     if (kind === 'regular' && !dl) out += progressSuffix(progressInfo(r, now));
+    if (r.call && kind !== 'deadline') out += callAsk(r);
     return out
       .replace('{name}', momName())
       .replace('{who}', settings.name ? settings.name + ', ' : '')
@@ -636,6 +637,7 @@
     const t = text.toLowerCase();
     if (!grp) {
       if (current.r !== r) return;
+      if (r.call && YES_RE.test(t.trim())) { callNow(r); return; }
       if (DONE_RE.test(t)) await markDone(r, true);
       else if (DEL_RE.test(t)) { removeReminder(r); alertRemove(r); await speak(L('Apagado.', 'Deleted.')); }
       else if (SNOOZE_RE.test(t)) await snooze(r, answerMinutes(t), true);
@@ -684,6 +686,8 @@
     $('alertMeta').textContent = alertMetaText(r);
     $('alertList').hidden = true;
     $('alertDoneLabel').textContent = L('Feito', 'Done');
+    $('alertCall').hidden = !r.call;
+    if (r.call) $('alertCallLabel').textContent = L('Ligar a ', 'Call ') + r.call.name;
   }
   function alertMetaText(r) {
     if (r.recur) return r.recur.every ? recurDesc(r.recur) : cap(recurLabel(r.recur)) + L(' às ', ' at ') + recurTime(r.recur);
@@ -692,6 +696,7 @@
   }
   // Vários lembretes no mesmo aviso: lista com um «Feito» para cada um, e «Feito tudo» / «Adiar tudo»
   function showGroupAlert(items) {
+    $('alertCall').hidden = true;
     $('alert').dataset.rid = items[0].r.id;
     $('alert').dataset.kind = items[0].kind || 'regular';
     $('alert').hidden = false;
@@ -900,6 +905,7 @@
       said: text, say: p.say || null, forMs: p.forMs || null, recur: p.recur || null,
     };
     nativeLog(L('Ouvi', 'Heard') + ': «' + text + '» → ' + r.text + ' · ' + (r.once ? hm(r.firstAt) : (r.interval + ' min' + (r.end ? ' → ' + hm(r.end) : ''))));
+    r.call = resolveCall(r);
     reminders.push(r);
     lastCreated = r;
     save(); render();
@@ -919,8 +925,9 @@
       { label: L('Editar', 'Edit'), fn: () => openEdit(r) },
       { label: L('Desfazer', 'Undo'), fn: () => { removeReminder(r); speak(L('Desfeito.', 'Undone.')); } },
     ]);
-    await speak(confirmation(r) + quietWarn(r));
+    await speak(confirmation(r) + callNote(r) + quietWarn(r));
   }
+  const callNote = (r) => r.call ? L(' Quando for a hora, pergunto se queres que ligue a ' + r.call.name + '.', " When it's time, I'll ask if you want me to call " + r.call.name + '.') : '';
 
   const NO_TIME_RE = /^(?:tanto faz|n[ãa]o sei|qualquer (?:hora|altura)|quando quiseres|whatever|any ?time|i don'?t know|don'?t know|doesn'?t matter|não interessa)/;
   async function askTime(r, text, p) {
@@ -959,12 +966,13 @@
     }
     Object.assign(r, { text: q.task || r.text, interval: q.interval, firstAt: q.firstAt, end: q.end, once: q.once, hasDeadline: q.hasDeadline,
       forMs: q.forMs || null, recur: q.recur || null, said: text + ' · ' + ans, lastAt: 0 });
+    r.call = resolveCall(r);
     save(); render();
     toast(L('Adicionado: ', 'Added: ') + r.text, [
       { label: L('Editar', 'Edit'), fn: () => openEdit(r) },
       { label: L('Desfazer', 'Undo'), fn: () => { removeReminder(r); speak(L('Desfeito.', 'Undone.')); } },
     ]);
-    await speak(confirmation(r) + quietWarn(r));
+    await speak(confirmation(r) + callNote(r) + quietWarn(r));
   }
 
   // ---------- não incomodar (por voz) ----------
@@ -1252,6 +1260,7 @@
     if (r.cal) tags.push(`<span class="tag">📅 ${esc(cap(dayWord(r.cal.begin) || L('hoje ', 'today ')) + L('às ', 'at ') + hm(r.cal.begin))}</span>`);
     else if (r.recur) tags.push(`<span class="tag">${ICON.repeat}${esc(cap(recurLabel(r.recur)) + (r.recur.every ? ' · ' + shortInterval(r.recur.every).toLowerCase() : ''))}</span>`);
     else if (r.once) tags.push(`<span class="tag">${ICON.bell}${L('Uma vez', 'Once')}</span>`);
+    if (r.call) tags.push(`<span class="tag">📞 ${esc(r.call.name)}</span>`);
     else tags.push(`<span class="tag">${ICON.repeat}${esc(shortInterval(r.interval))}</span>`);
     if (r.hasDeadline) tags.push(`<span class="tag deadline">${ICON.clock}${EN ? 'by ' + dayWord(r.end) : dayWord(r.end) + 'até '}${hm(r.end)}</span>`);
     else if (!r.once && r.end) tags.push(`<span class="tag">${L('até', 'until')} ${hm(r.end)}</span>`);
@@ -1469,6 +1478,7 @@
       r.hasDeadline = $('eDeadline').checked && !!$('eEnd').value;
     }
     r.done = false;
+    r.call = resolveCall(r);
     save(); render();
     toast(L('Guardado', 'Saved'));
     quietWarn(r);
@@ -1514,6 +1524,8 @@
     $('sQuietAll').checked = !!settings.quietAll;
     $('sQuietAllWrap').hidden = !settings.quietOn;
     $('sQuietHint').textContent = settings.quietAll ? L('Nada toca durante o silêncio: o que tinha hora marcada avisa-te quando o silêncio acabar.', 'Nothing rings during quiet hours: anything set for that time reminds you when they end.') : L('Os avisos com hora marcada (ex.: «às 7h», «todos os dias às 9h») tocam sempre.', 'Reminders set for a specific time (e.g. “at 7”, “every day at 9”) always ring.');
+    $('sCall').checked = !!settings.callOn;
+    $('sCallWrap').hidden = !(NATIVE && NATIVE.findContact);
     $('sBrief').checked = !!settings.briefOn;
     $('sBriefAt').value = settings.briefAt || '08:30';
     $('sBriefTime').hidden = !settings.briefOn;
@@ -1580,6 +1592,7 @@
     settings.quietAll = $('sQuietAll').checked;
     $('sQuietAllWrap').hidden = !settings.quietOn;
     $('sQuietHint').textContent = settings.quietAll ? L('Nada toca durante o silêncio: o que tinha hora marcada avisa-te quando o silêncio acabar.', 'Nothing rings during quiet hours: anything set for that time reminds you when they end.') : L('Os avisos com hora marcada (ex.: «às 7h», «todos os dias às 9h») tocam sempre.', 'Reminders set for a specific time (e.g. “at 7”, “every day at 9”) always ring.');
+    settings.callOn = $('sCall').checked;
     settings.briefOn = $('sBrief').checked;
     settings.briefAt = $('sBriefAt').value || '08:30';
     $('sBriefTime').hidden = !settings.briefOn;
@@ -1653,6 +1666,7 @@
       else if (a === 'repeat') speak(groupMessage(grp));
       return;
     }
+    if (a === 'call') { callNow(r); return; }
     if (a === 'done') markDone(r, true);
     else if (a === 'snooze10') snooze(r, 10, true);
     else if (a === 'snooze30') snooze(r, 30, true);
@@ -1672,6 +1686,11 @@
     if (e.target.id === 'sRate') $('sRateOut').textContent = parseFloat(e.target.value).toFixed(2) + '×';
   });
   $('settingsForm').addEventListener('change', readSettings);
+  $('sCall').addEventListener('change', () => {
+    if (!$('sCall').checked || !NATIVE || !NATIVE.requestContacts) return;
+    let st = {}; try { st = JSON.parse(NATIVE.status()); } catch (e) {}
+    if (!st.contacts) NATIVE.requestContacts();
+  });
   $('sMom').addEventListener('change', () => {
     readSettings(); unlock(); render();
     if (settings.momMode) speak(message({ text: L('Pagar a conta da luz', 'Pay the electricity bill'), hasDeadline: true, end: Date.now() + 55 * MIN }, 'regular'));
@@ -1901,6 +1920,39 @@
     const rd = new FileReader(); rd.onload = () => restoreBackup(String(rd.result || '')); rd.readAsText(f);
   });
 
+  // ---------- «ligar ao mecânico» → «Queres que ligue?» (contactos do telemóvel, só leitura) ----------
+  const YES_RE = /^(?:sim|liga|ligar|liga já|pode ser|claro|força|ok|okay|yes|yeah|yep|call|sure|please)\b/;
+  function callQuery(text) {
+    const t = String(text || '').trim();
+    const m = t.match(/^(?:ligar|telefonar|liga|telefona|fazer\s+uma\s+chamada|chamada)\s+(?:para\s+)?(?:(?:o|a|ao|à|aos|às)\s+)?(.+)$/i)
+      || t.match(/^(?:call|phone|ring)\s+(?:the\s+)?(.+)$/i);
+    return m ? m[1].replace(/[.!?]+$/, '').trim() : '';
+  }
+  // procura o contacto: o nome todo, e depois só as primeiras palavras («à mãe a dizer que chego tarde» → «mãe»)
+  function resolveCall(r) {
+    if (!settings.callOn || !NATIVE || !NATIVE.findContact || r.recur && r.recur.every) return null;
+    const q = callQuery(r.text); if (!q) return null;
+    const words = q.split(/\s+/);
+    for (let n = Math.min(words.length, 3); n >= 1; n--) {
+      const part = words.slice(0, n).join(' ');
+      if (part.length < 2) continue;
+      let list = [];
+      try { list = JSON.parse(NATIVE.findContact(part) || '[]'); } catch (e) {}
+      if (!list.length) continue;
+      const exact = list.find(c => fold(c.name) === fold(part)) || list.find(c => fold(c.name).startsWith(fold(part))) || list[0];
+      return { name: exact.name, number: exact.number };
+    }
+    return null;
+  }
+  const callAsk = (r) => r.call ? L(' Queres que ligue a ' + r.call.name + '?', ' Want me to call ' + r.call.name + '?') : '';
+  function callNow(r) {
+    if (!r || !r.call || !NATIVE || !NATIVE.dial) return;
+    nativeLog(L('A ligar a ', 'Calling ') + r.call.name);
+    hideAlert();
+    NATIVE.dial(r.call.number);
+    markDone(r, false);
+  }
+
   // ---------- resumo do dia em voz alta («Bom dia, Pedro! Hoje tens 3 eventos: …») ----------
   function briefText(from, to) {
     const items = itemsBetween(from, to);
@@ -1934,7 +1986,8 @@
           events.push({
             rid: r.id, at: e.at, kind: e.kind, task: r.text, end: r.end || 0, hasDeadline: !!r.hasDeadline,
             say: e.wasAt ? L('Tinhas marcado para as ', 'You had this set for ') + sayTime(e.wasAt) + '. ' + (r.say ? withName(r.say) : message(r, e.kind))
-                         : r.say ? withName(r.say) : '',
+                         : r.say ? withName(r.say) : r.call ? message(r, e.kind) : '',
+            callNumber: r.call ? r.call.number : '',
             nth: p ? p.nth : 0, last: !!(p && p.last), left: p ? p.left : 0,
           });
         });
@@ -2257,7 +2310,7 @@
     'De 30 em 30 segundos': 'Every 30 seconds', 'De minuto a minuto': 'Every minute', 'De 5 em 5 min': 'Every 5 min', 'De 10 em 10 min': 'Every 10 min',
     'De 15 em 15 min': 'Every 15 min', 'De meia em meia hora': 'Every half hour', 'De 45 em 45 min': 'Every 45 min', 'De hora a hora': 'Every hour',
     'De hora e meia em hora e meia': 'Every hour and a half', 'De 2 em 2 horas': 'Every 2 hours', 'De 3 em 3 horas': 'Every 3 hours',
-    '📅 Do calendário': '📅 From your calendar', 'O que posso dizer?': 'What can I say?', 'Carrega no microfone e fala como falarias com uma pessoa. Toca em ▶ para experimentar.': 'Tap the microphone and talk like you would to a person. Tap ▶ to try it.', '💡 Ver tudo o que podes dizer': '💡 See everything you can say', '☀️ Resumo do dia': '☀️ Daily summary', 'Silêncio total': 'Total silence', '· também calar os avisos com hora marcada': '· also silence reminders set for a specific time', '· Diz-te de manhã o que tens nesse dia': '· Tells you each morning what your day looks like', 'À hora': 'At', 'Também podes perguntar: «o que tenho hoje?», «e amanhã?», «esta semana?».': 'You can also ask: “what do I have today?”, “and tomorrow?”, “this week?”.', '🛠️ Os avisos não tocam?': '🛠️ Reminders not ringing?', 'Primeiro experimenta o teste: carrega no botão, desliga o ecrã e espera. Se ouvires a voz, está tudo a funcionar.': 'Try the test first: tap the button, turn the screen off and wait. If you hear the voice, everything works.', 'Se continuar a falhar, envia-nos o diagnóstico por email (não inclui os teus lembretes) e nós ajudamos.': "If it still fails, email us the diagnostics (it doesn't include your reminders) and we'll help.", 'Enviar diagnóstico por email': 'Email diagnostics', 'Detalhes técnicos': 'Technical details', '💾 Cópia de segurança': '💾 Backup', 'Vais mudar de telemóvel? Guarda uma cópia dos teus lembretes e definições (por exemplo no Google Drive ou enviada para ti por email) e, no telemóvel novo, carrega em «Restaurar».': 'Changing phones? Save a copy of your reminders and settings (for example to Google Drive or emailed to yourself) and, on the new phone, tap “Restore”.', 'Guardar cópia': 'Save backup', '📲 Ainda mais rápido': '📲 Even faster', 'Põe o botão do Mamly no ecrã principal: mantém o dedo num espaço vazio → «Widgets» → Mamly. Tocas e ele abre logo a ouvir. Também podes manter o dedo no ícone do Mamly → «Novo lembrete».': 'Put the Mamly button on your home screen: long-press an empty spot → “Widgets” → Mamly. Tap it and it opens already listening. You can also long-press the Mamly icon → “New reminder”.', 'Restaurar': 'Restore',
+    '📅 Do calendário': '📅 From your calendar', 'O que posso dizer?': 'What can I say?', 'Carrega no microfone e fala como falarias com uma pessoa. Toca em ▶ para experimentar.': 'Tap the microphone and talk like you would to a person. Tap ▶ to try it.', '💡 Ver tudo o que podes dizer': '💡 See everything you can say', '☀️ Resumo do dia': '☀️ Daily summary', '📞 Ligar a partir do aviso': '📞 Call from the reminder', '«Às 10h ligar ao mecânico»: na hora, pergunto «Queres que ligue?» e abro a chamada com o número dos teus contactos. Os contactos só são lidos no telemóvel.': '“At 10 call the mechanic”: when it’s time, I ask “Want me to call?” and open the call with the number from your contacts. Contacts are only read on your phone.', 'Silêncio total': 'Total silence', '· também calar os avisos com hora marcada': '· also silence reminders set for a specific time', '· Diz-te de manhã o que tens nesse dia': '· Tells you each morning what your day looks like', 'À hora': 'At', 'Também podes perguntar: «o que tenho hoje?», «e amanhã?», «esta semana?».': 'You can also ask: “what do I have today?”, “and tomorrow?”, “this week?”.', '🛠️ Os avisos não tocam?': '🛠️ Reminders not ringing?', 'Primeiro experimenta o teste: carrega no botão, desliga o ecrã e espera. Se ouvires a voz, está tudo a funcionar.': 'Try the test first: tap the button, turn the screen off and wait. If you hear the voice, everything works.', 'Se continuar a falhar, envia-nos o diagnóstico por email (não inclui os teus lembretes) e nós ajudamos.': "If it still fails, email us the diagnostics (it doesn't include your reminders) and we'll help.", 'Enviar diagnóstico por email': 'Email diagnostics', 'Detalhes técnicos': 'Technical details', '💾 Cópia de segurança': '💾 Backup', 'Vais mudar de telemóvel? Guarda uma cópia dos teus lembretes e definições (por exemplo no Google Drive ou enviada para ti por email) e, no telemóvel novo, carrega em «Restaurar».': 'Changing phones? Save a copy of your reminders and settings (for example to Google Drive or emailed to yourself) and, on the new phone, tap “Restore”.', 'Guardar cópia': 'Save backup', '📲 Ainda mais rápido': '📲 Even faster', 'Põe o botão do Mamly no ecrã principal: mantém o dedo num espaço vazio → «Widgets» → Mamly. Tocas e ele abre logo a ouvir. Também podes manter o dedo no ícone do Mamly → «Novo lembrete».': 'Put the Mamly button on your home screen: long-press an empty spot → “Widgets” → Mamly. Tap it and it opens already listening. You can also long-press the Mamly icon → “New reminder”.', 'Restaurar': 'Restore',
     'Dia': 'Day', 'Dias': 'Days', 'Em dias da semana': 'On days of the week', 'Das': 'From', 'Primeiro aviso': 'First reminder', 'Até às': 'Until', 'É um prazo (avisa 15 min antes e à hora limite)': "It's a deadline (reminds you 15 min before and at the time)",
     'Apagar': 'Delete', 'Partilhar': 'Share', 'Cancelar': 'Cancel', 'Guardar': 'Save',
     'Recebeste um lembrete': 'You got a reminder', 'Se aceitares, o Mamly lembra-te disto como se o tivesses criado tu.': "If you accept, Mamly will remind you as if you'd created it yourself.",

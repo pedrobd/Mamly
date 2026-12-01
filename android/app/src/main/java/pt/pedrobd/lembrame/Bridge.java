@@ -134,6 +134,26 @@ public class Bridge {
     @JavascriptInterface
     public void alertClosed() { a.alertClosed(); }
 
+    // ---------- contactos («ligar ao mecânico» → «Queres que ligue?») ----------
+    @JavascriptInterface
+    public void requestContacts() {
+        a.runOnUiThread(() -> {
+            if (!Contacts.granted(a)) a.requestPermissions(new String[]{android.Manifest.permission.READ_CONTACTS}, MainActivity.REQ_CONTACTS);
+        });
+    }
+
+    @JavascriptInterface
+    public String findContact(String query) { return Contacts.find(a, query).toString(); }
+
+    /** Abre o marcador com o número já escrito: a pessoa só carrega em ligar (a app nunca liga sozinha). */
+    @JavascriptInterface
+    public void dial(String number) {
+        a.runOnUiThread(() -> {
+            try { a.startActivity(new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(number)))); }
+            catch (Exception e) { Store.log(a, "Não consegui abrir o marcador"); }
+        });
+    }
+
     // ---------- calendário (só leitura, fica tudo no telemóvel) ----------
     @JavascriptInterface
     public void requestCalendar() {
@@ -205,6 +225,7 @@ public class Bridge {
             o.put("fullScreen", Build.VERSION.SDK_INT < 34 || nm.canUseFullScreenIntent());
             o.put("mic", a.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED);
             o.put("calendar", CalendarSync.granted(a));
+            o.put("contacts", Contacts.granted(a));
             o.put("maker", (Build.MANUFACTURER == null ? "" : Build.MANUFACTURER).toLowerCase(java.util.Locale.ROOT));
         } catch (JSONException ignored) {}
         return o.toString();

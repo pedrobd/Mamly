@@ -42,6 +42,7 @@ public class MainActivity extends Activity {
     Dictation dictation;
     static final int REQ_MIC = 2;
     static final int REQ_CAL = 3;
+    static final int REQ_CONTACTS = 5;
     static final String ACTION_LISTEN = "pt.pedrobd.lembrame.LISTEN";
     static volatile boolean pendingListen = false; // aberto pelo widget/atalho: a página começa a ouvir
     static final int REQ_BACKUP_SAVE = 11, REQ_BACKUP_OPEN = 12;

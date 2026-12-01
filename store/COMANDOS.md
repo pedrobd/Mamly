@@ -26,6 +26,14 @@ Carrega no microfone e fala como falarias com uma pessoa. Não há palavras mág
 | Dias escolhidos | «Às terças e quintas às 18h ginásio» |
 | Uma vez por mês | «Dia 5 de cada mês pagar a renda» |
 
+## 📞 Ligar ⏳
+| Queres… | Diz |
+|---|---|
+| Lembrar de ligar e ligar logo | «Às 10h ligar ao mecânico» → na hora responde «**sim**» |
+| Ligar a alguém da família | «Às 19h ligar à mãe» |
+
+(Liga em Definições → 🔔 Avisos → «📞 Ligar a partir do aviso»)
+
 ## ✅ Quando o aviso toca (o Mamly fica a ouvir)
 | Queres… | Diz |
 |---|---|
