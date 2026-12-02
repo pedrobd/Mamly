@@ -1379,8 +1379,10 @@
     if (EN) { b.textContent = 'MTWTFSS'[i]; b.setAttribute('aria-label', DAYS_EN[+b.dataset.day]); }
     b.addEventListener('click', () => b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')));
   });
+  let pendingRecur = null; // rotina dita no ecrã de edição, só aplicada ao carregar em Guardar
   function openEdit(r) {
-    editing = r;
+    editing = r; pendingRecur = null;
+    $('eVoiceHint').textContent = L('Diz, por exemplo: «para as 5», «sexta às 10», «de hora a hora até às 18h», «muda o texto para…»', 'Say, for example: “to 5pm”, “Friday at 10”, “every hour until 6pm”, “rename to…”');
     $('eTask').value = r.text;
     $('eInterval').querySelectorAll('option[data-recur]').forEach(o => o.remove());
     setDays([1, 2, 3, 4, 5]);
@@ -1419,7 +1421,8 @@
   }
   function syncEditFields() {
     const v = $('eInterval').value, days = v === 'days';
-    const every = days && editing && editing.recur && editing.recur.every; // «de hora a hora, de segunda a sexta»
+    const rcNow = pendingRecur || (editing && editing.recur);
+    const every = days && rcNow && rcNow.every; // «de hora a hora, de segunda a sexta»
     const once = v === '0' || v === 'recur' || days;
     $('eEndWrap').style.visibility = once && !every ? 'hidden' : 'visible';
     $('eDeadline').closest('label').hidden = once;
@@ -1433,9 +1436,10 @@
       const days = getDays().length ? getDays() : [0, 1, 2, 3, 4, 5, 6];
       const [h, m] = ($('eStart').value || '09:00').split(':').map(Number);
       const rc = days.length === 7 ? { kind: 'daily', h: h || 0, m: m || 0 } : { kind: 'weekly', days, h: h || 0, m: m || 0 };
-      if (r.recur && r.recur.every) {
-        rc.every = r.recur.every;
-        const [uh, um] = ($('eEnd').value || recurUntil(r.recur)).split(':').map(Number);
+      const src = pendingRecur || r.recur;
+      if (src && src.every) {
+        rc.every = src.every;
+        const [uh, um] = ($('eEnd').value || recurUntil(src)).split(':').map(Number);
         rc.until = { h: uh || 0, m: um || 0 };
         if (rc.until.h * 60 + rc.until.m <= rc.h * 60 + rc.m) rc.until = { h: 23, m: 0 };
       }
@@ -1447,6 +1451,11 @@
       r.firstAt = LembreteParser.nextRecur(rc, Date.now())[0];
       save(); render(); toast(L('Guardado', 'Saved'));
       return;
+    }
+    if (pendingRecur && $('eInterval').value === 'recur') {
+      if (r.cal) { calMarkDone(r); delete r.cal; delete r.calAts; }
+      r.recur = JSON.parse(JSON.stringify(pendingRecur));
+      r.once = false; r.interval = null; r.end = null; r.hasDeadline = false; r.quietUntil = null; r.done = false;
     }
     if (r.recur && $('eInterval').value === 'recur') {
       const [h, m] = $('eStart').value.split(':').map(Number);
@@ -1677,6 +1686,95 @@
   });
 
   $('eInterval').addEventListener('change', syncEditFields);
+  // 🎤 Mudar a falar: o que disseres só preenche os campos; nada muda até carregares em Guardar
+  async function voiceEdit(text) {
+    const r = editing; if (!r || !text) return;
+    const P = EN && window.LembreteParserEN ? LembreteParserEN : LembreteParser;
+    const raw = text.trim().replace(/[.!?]+$/, ''), tl = raw.toLowerCase();
+    if (/^(?:apaga|apagar|apaga isto|elimina|eliminar|remove|cancela|delete|delete it|remove it|cancel)\b/.test(tl) && raw.split(/\s+/).length <= 3) {
+      $('editDlg').close(); await deleteByVoice(r); return;
+    }
+    const ren = raw.match(/^(?:muda|mudar|altera|alterar|troca|trocar|p[õo]e)?\s*(?:o\s+)?(?:texto|nome|t[íi]tulo)\s+(?:para|pra|é|e)\s+(.+)$/i)
+      || raw.match(/^(?:chama-lhe|chama lhe|passa a chamar-se|passa a ser)\s+(.+)$/i)
+      || raw.match(/^(?:rename(?:\s+it)?(?:\s+to)?|call it|change the (?:text|name) to)\s+(.+)$/i);
+    if (ren) {
+      $('eTask').value = cap(ren[1].trim());
+      pulseSave();
+      await speak(L('Mudei o texto para: ', 'Changed the text to: ') + ren[1].trim() + L('. Carrega em Guardar.', '. Tap Save.'));
+      return;
+    }
+    let w = ' ' + raw.replace(/^(?:muda|mudar|passa|passar|adia|adiar|altera|alterar|p[õo]e|mete|move|change|reschedule|push|set)(?:\s+(?:isto|isso|it|this))?\s+/i, '')
+      .replace(/^(?:para|pra|to)\s+/i, '') + ' ';
+    w = w.replace(/^ [Aa]s /, ' às ').replace(/^ (\d{1,2}(?:[:h.]\d{2})?h?) /, ' às $1 ').replace(/^ (meio-dia|meia-noite)/, ' ao $1')
+      .replace(/^ (segunda|ter[çc]a|quarta|quinta|sexta|s[áa]bado|domingo)\b/i, ' na $1').replace(/^ (\d{1,2}(?::\d{2})?\s*(?:am|pm)) /i, ' at $1 ')
+      .replace(/^ (monday|tuesday|wednesday|thursday|friday|saturday|sunday)/i, ' on $1');
+    const q = P.parse(w.trim(), { defaultInterval: 60 });
+    const DAY = /amanh|hoje|segunda|ter[çc]a|quarta|quinta|sexta|s[áa]bado|domingo|\bdia \d|\d+ de |\d+\/\d+|daqui|dentro de|tomorrow|today|monday|tuesday|wednesday|thursday|friday|saturday|sunday|\bin \d/;
+    const dayOnly = q.noTime && DAY.test(w.toLowerCase());
+    if (q.noTime && !dayOnly && !q.recur) {
+      await speak(L('Não percebi. Diz, por exemplo: para as 5, sexta às 10, ou de hora a hora até às 18 horas.', "Sorry, I didn't get that. Say, for example: to 5pm, Friday at 10, or every hour until 6pm."));
+      return;
+    }
+    const setInterval_ = (v, label) => {
+      $('eInterval').value = String(v);
+      if ($('eInterval').value !== String(v)) { const o = document.createElement('option'); o.value = v; o.dataset.recur = '1'; o.textContent = label; $('eInterval').appendChild(o); $('eInterval').value = String(v); }
+    };
+    let said;
+    pendingRecur = null;
+    $('eInterval').querySelectorAll('option[value="recur"]').forEach(o => o.remove());
+    if (q.recur) {
+      pendingRecur = q.recur;
+      if (q.recur.kind === 'monthly') {
+        const o = document.createElement('option'); o.value = 'recur'; o.dataset.recur = '1'; o.textContent = cap(recurLabel(q.recur));
+        $('eInterval').appendChild(o); $('eInterval').value = 'recur';
+      } else {
+        $('eInterval').value = 'days';
+        setDays(q.recur.kind === 'daily' ? [0, 1, 2, 3, 4, 5, 6] : q.recur.days);
+      }
+      $('eStart').value = recurTime(q.recur);
+      $('eEnd').value = q.recur.every ? recurUntil(q.recur) : '';
+      $('eDeadline').checked = false;
+      const st = (h, m) => sayTime(hmToday(h, m));
+      said = q.recur.every ? recurLabel(q.recur) + ', ' + sayInterval(q.recur.every) + L(' das ', ' from ') + st(q.recur.h, q.recur.m) + L(' às ', ' to ') + st(q.recur.until.h, q.recur.until.m)
+        : recurLabel(q.recur) + L(' às ', ' at ') + st(q.recur.h, q.recur.m);
+    } else if (q.once) {
+      const wasRepeat = $('eInterval').value !== '0';
+      $('eInterval').value = '0';
+      let at = q.firstAt;
+      const cur = $('eDate').value && $('eStart').value ? fromTimeInput($('eStart').value, new Date($('eDate').value + 'T00:00').getTime()) : null;
+      if (dayOnly) { const d = new Date(q.firstAt), c = new Date(cur || r.firstAt); d.setHours(c.getHours(), c.getMinutes(), 0, 0); at = d.getTime(); }
+      else if (!DAY.test(w.toLowerCase()) && cur && !wasRepeat) { const d = new Date(cur), qd = new Date(q.firstAt); d.setHours(qd.getHours(), qd.getMinutes(), 0, 0); if (d.getTime() > Date.now()) at = d.getTime(); }
+      $('eStart').value = toTimeInput(at); $('eDate').value = toDateInput(at);
+      said = (dayWord(at) || L('hoje ', 'today ')) + L('às ', 'at ') + sayTime(at);
+    } else {
+      setInterval_(q.interval, shortInterval(q.interval));
+      $('eStart').value = toTimeInput(q.firstAt); $('eDate').value = toDateInput(q.firstAt);
+      $('eEnd').value = q.end ? toTimeInput(q.end) : '';
+      $('eDeadline').checked = !!q.hasDeadline;
+      said = sayInterval(q.interval) + (q.end ? L(' até às ', ' until ') + sayTime(q.end) : '');
+    }
+    if (q.task && !/^(lembrete|reminder)$/i.test(q.task)) $('eTask').value = q.task;
+    syncEditFields();
+    pulseSave();
+    await speak(L('Ficou: ', 'Got it: ') + said + L('. Carrega em Guardar.', '. Tap Save.'));
+  }
+  function pulseSave() {
+    const b = $('editForm').querySelector('button[value="save"]');
+    b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse');
+  }
+  $('eVoice').addEventListener('click', async () => {
+    unlock();
+    if (!CAN_LISTEN) { toast(L('Este telemóvel não deixa ouvir aqui. Muda à mão.', "Voice isn't available here. Edit by hand.")); return; }
+    const btn = $('eVoice'); if (btn.classList.contains('listening')) { stopListening(); return; }
+    btn.classList.add('listening');
+    $('eVoiceHint').textContent = L('A ouvir…', 'Listening…');
+    let text = '';
+    try { text = await listen({ maxMs: 9000, onInterim: (t) => { $('eVoiceHint').textContent = '“' + t + '”'; } }); } catch (e) {}
+    btn.classList.remove('listening');
+    $('eVoiceHint').textContent = text ? '“' + text + '”' : L('Não ouvi nada. Toca outra vez e fala.', "I didn't hear anything. Tap again and talk.");
+    if (text) { nativeLog(L('Editar por voz: «', 'Edit by voice: “') + text + L('»', '”')); await voiceEdit(text); }
+  });
+  $('editDlg').addEventListener('close', () => { if ($('eVoice').classList.contains('listening')) stopListening(); pendingRecur = null; });
   $('editForm').addEventListener('submit', (e) => { if (e.submitter && e.submitter.value === 'save') saveEdit(); });
   $('eCancel').addEventListener('click', () => $('editDlg').close());
   $('eDelete').addEventListener('click', () => {
@@ -1740,6 +1838,7 @@
         tip('Feito padaria · Feito tudo', 'Done bakery · All done', L('Quando há vários avisos juntos', 'When several ring together')),
       ]],
       [L('✏️ Mudar e apagar', '✏️ Change and delete'), [
+        tip('Para as 5 · Sexta às 10 · Apaga', 'To 5pm · Friday at 10 · Delete', L('Toca no lembrete → 🎤 Mudar a falar, e diz só a mudança', 'Tap the reminder → 🎤 Change by voice, and just say the change')),
         tip('Muda o dentista para as 5', 'Move the dentist to 5'),
         tip('Adia o ginásio para sexta', 'Move the gym to Friday'),
         tip('Apaga o supermercado', 'Delete the supermarket'),
@@ -2334,7 +2433,7 @@
     '. A app não tem contas, não tem publicidade e não envia os teus lembretes para lado nenhum.': ". The app has no accounts, no ads, and doesn't send your reminders anywhere.",
     'Quando falas para o microfone, o áudio é transformado em texto pelo serviço de voz do Android (normalmente da Google), como num ditado normal. A voz que lê os avisos também é a do Android.': "When you speak into the microphone, the audio is turned into text by Android's speech service (usually Google's), like normal dictation. The voice reading reminders is also Android's.",
     'Se desinstalares a app, os lembretes são apagados.': 'If you uninstall the app, your reminders are deleted.',
-    'Testar voz': 'Test voice', 'Toca para editar': 'Tap to edit', 'Olá! Eu sou o Mamly 💛': "Hi! I'm Mamly 💛", 'Dizes-me o que tens de fazer e eu lembro-te': 'Tell me what you need to do and I’ll remind you', 'em voz alta': 'out loud', ', à hora certa. E insisto até fazeres.': ', right on time. And I’ll keep at it until it’s done.', 'Como te chamas? (a voz chama-te pelo nome)': 'What’s your name? (the voice will call you by it)', 'Seguinte': 'Next', 'Fala comigo como falas com alguém': 'Talk to me like you’d talk to a friend', 'Toca no microfone e diz, por exemplo:': 'Tap the microphone and say, for example:', '«Daqui a 20 minutos tirar a roupa da máquina»': '“In 20 minutes take the laundry out”', '«Todos os dias às 9h tomar a medicação»': '“Every day at 9 take my meds”', '«De hora a hora até às 17h ir ao mecânico»': '“Every hour until 5pm go to the mechanic”', 'Quando o aviso tocar, podes responder': 'When a reminder rings, you can reply', '«feito»': '“done”', 'ou': 'or', '«adia 15 minutos»': '“snooze 15 minutes”', 'Para tocar com o ecrã desligado': 'To ring with the screen off', 'O Android precisa de algumas autorizações. Toca em cada uma, faz o que diz e volta aqui:': 'Android needs a few permissions. Tap each one, do what it says and come back:', 'Para veres os avisos. Toca em «Permitir».': 'So you can see reminders. Tap “Allow”.', 'Para tocar à hora certa. Liga «Permitir alarmes e lembretes».': 'So it rings on time. Turn on “Allow setting alarms and reminders”.', 'Para o Android não desligar o Mamly. Toca em «Utilização da bateria» (ou «Bateria») e escolhe «Sem restrições». Se aparecer «Permitir utilização em segundo plano», toca nessas palavras (não no botão) e escolhe «Sem restrições».': 'So Android doesn’t shut Mamly down. Tap “App battery usage” (or “Battery”) and choose “Unrestricted”. If you see “Allow background usage”, tap the words (not the switch) and choose “Unrestricted”.', 'Para falares os lembretes. Toca em «Permitir».': 'So you can speak your reminders. Tap “Allow”.', 'Notificações': 'Notifications', 'Alarmes e lembretes': 'Alarms & reminders', 'Funcionar em segundo plano': 'Run in the background', 'Microfone': 'Microphone', 'Começar': 'Start', 'Horas de silêncio': 'Quiet hours', '📅 Calendário': '📅 Calendar', 'Avisar dos eventos do teu Google Calendar': 'Remind me of my Google Calendar events', '🗣️ Voz': '🗣️ Voice', 'língua, voz, velocidade': 'language, voice, speed', '🔔 Avisos': '🔔 Reminders', 'silêncio, resumo do dia, ecrã bloqueado': 'quiet hours, daily summary, lock screen', 'avisos dos eventos do Google Calendar': 'reminders for your Google Calendar events', '✨ Mais': '✨ More', 'widget, cópia de segurança, Instagram': 'widget, backup, Instagram', '· Avisar dos eventos do teu calendário': '· Remind me of my calendar events', 'Para ler os teus calendários, o Mamly precisa de autorização.': 'To read your calendars, Mamly needs permission.', 'Dar acesso': 'Allow access', 'Calendários a seguir': 'Calendars to follow', 'Avisar': 'Remind me', '3 dias antes': '3 days before', '2 dias antes': '2 days before', '1 dia antes': '1 day before', '1 hora antes': '1 hour before', 'À hora do evento': 'At the event time', 'Avisos de dias antes, às': 'Day-before reminders at', 'Só eventos com hora. O Mamly só lê o calendário: não muda nada e nada sai do telemóvel.': 'Only events with a time. Mamly only reads your calendar: it changes nothing and nothing leaves your phone.', 'Para uma pausa, diz ao microfone: «não me incomodes das 15h às 16h» ou «durante 1 hora».': 'For a break, tell the mic: “don’t disturb me from 3 to 4pm” or “for 1 hour”.', 'Não incomodar': 'Do not disturb', '· Não repetir avisos de noite': "· Don't repeat reminders at night", 'Das': 'From', 'Os avisos com hora marcada (ex.: «às 7h», «todos os dias às 9h») tocam sempre.': 'Reminders set for a specific time (e.g. “at 7”, “every day at 9”) always ring.', 'Com o ecrã bloqueado, mostrar o aviso por cima (como um despertador), para poderes responder por voz': 'When the screen is locked, show the reminder on top (like an alarm clock) so you can reply by voice', 'Responder por voz com o ecrã bloqueado': 'Reply by voice with the screen locked', 'Testar com ecrã desligado': 'Test with screen off',
+    'Testar voz': 'Test voice', 'Toca para editar': 'Tap to edit', 'Mudar a falar': 'Change by voice', 'Olá! Eu sou o Mamly 💛': "Hi! I'm Mamly 💛", 'Dizes-me o que tens de fazer e eu lembro-te': 'Tell me what you need to do and I’ll remind you', 'em voz alta': 'out loud', ', à hora certa. E insisto até fazeres.': ', right on time. And I’ll keep at it until it’s done.', 'Como te chamas? (a voz chama-te pelo nome)': 'What’s your name? (the voice will call you by it)', 'Seguinte': 'Next', 'Fala comigo como falas com alguém': 'Talk to me like you’d talk to a friend', 'Toca no microfone e diz, por exemplo:': 'Tap the microphone and say, for example:', '«Daqui a 20 minutos tirar a roupa da máquina»': '“In 20 minutes take the laundry out”', '«Todos os dias às 9h tomar a medicação»': '“Every day at 9 take my meds”', '«De hora a hora até às 17h ir ao mecânico»': '“Every hour until 5pm go to the mechanic”', 'Quando o aviso tocar, podes responder': 'When a reminder rings, you can reply', '«feito»': '“done”', 'ou': 'or', '«adia 15 minutos»': '“snooze 15 minutes”', 'Para tocar com o ecrã desligado': 'To ring with the screen off', 'O Android precisa de algumas autorizações. Toca em cada uma, faz o que diz e volta aqui:': 'Android needs a few permissions. Tap each one, do what it says and come back:', 'Para veres os avisos. Toca em «Permitir».': 'So you can see reminders. Tap “Allow”.', 'Para tocar à hora certa. Liga «Permitir alarmes e lembretes».': 'So it rings on time. Turn on “Allow setting alarms and reminders”.', 'Para o Android não desligar o Mamly. Toca em «Utilização da bateria» (ou «Bateria») e escolhe «Sem restrições». Se aparecer «Permitir utilização em segundo plano», toca nessas palavras (não no botão) e escolhe «Sem restrições».': 'So Android doesn’t shut Mamly down. Tap “App battery usage” (or “Battery”) and choose “Unrestricted”. If you see “Allow background usage”, tap the words (not the switch) and choose “Unrestricted”.', 'Para falares os lembretes. Toca em «Permitir».': 'So you can speak your reminders. Tap “Allow”.', 'Notificações': 'Notifications', 'Alarmes e lembretes': 'Alarms & reminders', 'Funcionar em segundo plano': 'Run in the background', 'Microfone': 'Microphone', 'Começar': 'Start', 'Horas de silêncio': 'Quiet hours', '📅 Calendário': '📅 Calendar', 'Avisar dos eventos do teu Google Calendar': 'Remind me of my Google Calendar events', '🗣️ Voz': '🗣️ Voice', 'língua, voz, velocidade': 'language, voice, speed', '🔔 Avisos': '🔔 Reminders', 'silêncio, resumo do dia, ecrã bloqueado': 'quiet hours, daily summary, lock screen', 'avisos dos eventos do Google Calendar': 'reminders for your Google Calendar events', '✨ Mais': '✨ More', 'widget, cópia de segurança, Instagram': 'widget, backup, Instagram', '· Avisar dos eventos do teu calendário': '· Remind me of my calendar events', 'Para ler os teus calendários, o Mamly precisa de autorização.': 'To read your calendars, Mamly needs permission.', 'Dar acesso': 'Allow access', 'Calendários a seguir': 'Calendars to follow', 'Avisar': 'Remind me', '3 dias antes': '3 days before', '2 dias antes': '2 days before', '1 dia antes': '1 day before', '1 hora antes': '1 hour before', 'À hora do evento': 'At the event time', 'Avisos de dias antes, às': 'Day-before reminders at', 'Só eventos com hora. O Mamly só lê o calendário: não muda nada e nada sai do telemóvel.': 'Only events with a time. Mamly only reads your calendar: it changes nothing and nothing leaves your phone.', 'Para uma pausa, diz ao microfone: «não me incomodes das 15h às 16h» ou «durante 1 hora».': 'For a break, tell the mic: “don’t disturb me from 3 to 4pm” or “for 1 hour”.', 'Não incomodar': 'Do not disturb', '· Não repetir avisos de noite': "· Don't repeat reminders at night", 'Das': 'From', 'Os avisos com hora marcada (ex.: «às 7h», «todos os dias às 9h») tocam sempre.': 'Reminders set for a specific time (e.g. “at 7”, “every day at 9”) always ring.', 'Com o ecrã bloqueado, mostrar o aviso por cima (como um despertador), para poderes responder por voz': 'When the screen is locked, show the reminder on top (like an alarm clock) so you can reply by voice', 'Responder por voz com o ecrã bloqueado': 'Reply by voice with the screen locked', 'Testar com ecrã desligado': 'Test with screen off',
     'Língua': 'Language', 'Automática (a do telemóvel)': 'Automatic (phone language)', 'Contacto:': 'Contact:', 'Segue-nos no Instagram': 'Follow us on Instagram', 'Apoiantes do Mamly': 'Mamly supporters', 'Este espaço pode ser teu': 'This space could be yours', 'Queres apoiar o projeto? Fala connosco.': 'Want to support the project? Get in touch.',
     // atributos
     'Impede o ecrã de desligar enquanto a página está aberta': 'Keeps the screen on while the page is open',

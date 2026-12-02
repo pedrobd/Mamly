@@ -50,6 +50,8 @@ Carrega no microfone e fala como falarias com uma pessoa. Não há palavras mág
 | Apagar | «Apaga o supermercado» |
 | Marcar feito sem aviso | «Já fiz o supermercado» |
 
+**Ou:** toca no lembrete → 🎤 **Mudar a falar** e diz só a mudança: «para as 5», «sexta às 10», «de hora a hora até às 18h», «muda o texto para ir buscar a estante», «apaga». Depois carrega em Guardar.
+
 ## ❓ Perguntar
 | Queres saber… | Diz |
 |---|---|
