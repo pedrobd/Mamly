@@ -97,11 +97,11 @@ const posts = {
   '10-datas': `<div class="p" style="background:${C.sun};color:${C.plum}">
     <h1 style="font-size:92px">Daqui a uma semana?<br>Daqui a um mês?</h1>
     <div style="margin-top:48px;display:grid;gap:30px">
-      <div class="bubble" style="background:#fff;justify-self:end;max-width:840px;border-bottom-right-radius:12px">🎙️ «No dia 30 de novembro às 15h lembra-me para ir ao supermercado.»</div>
-      <div class="bubble" style="background:${C.plum};color:${C.cream};max-width:860px;border-bottom-left-radius:12px">🔊 «Combinado. Segunda-feira, 30 de novembro, às 15 horas, lembro-te de ir ao supermercado.»</div>
+      <div class="bubble" style="background:#fff;justify-self:end;max-width:840px;border-bottom-right-radius:12px">🎙️ «No dia 18 de dezembro às 15h lembra-me para ir ao supermercado.»</div>
+      <div class="bubble" style="background:${C.plum};color:${C.cream};max-width:860px;border-bottom-left-radius:12px">🔊 «Combinado. Sexta-feira, 18 de dezembro, às 15 horas, lembro-te de ir ao supermercado.»</div>
     </div>
     <div style="margin-top:36px;display:flex;flex-wrap:wrap;gap:14px">
-      ${['📅 A 5 de dezembro', '📅 Dia 2 às 10h', '📅 15/12 às 9h'].map(t => `<span style="font-size:32px;font-weight:700;padding:14px 24px;border-radius:999px;background:${C.cream}">${t}</span>`).join('')}
+      ${['📅 A 24 de dezembro', '📅 Dia 2 às 10h', '📅 15/1 às 9h'].map(t => `<span style="font-size:32px;font-weight:700;padding:14px 24px;border-radius:999px;background:${C.cream}">${t}</span>`).join('')}
     </div>
     ${brand(C.plum)}</div>`,
   '11-modo-noite': `<div class="p" style="background:#1b0716;color:${C.cream}">
@@ -198,11 +198,11 @@ const postsEn = {
   '10-datas': `<div class="p" style="background:${C.sun};color:${C.plum}">
     <h1 style="font-size:92px">Next week?<br>Next month?</h1>
     <div style="margin-top:48px;display:grid;gap:30px">
-      <div class="bubble" style="background:#fff;justify-self:end;max-width:840px;border-bottom-right-radius:12px">🎙️ “On November 30 at 3pm remind me to go to the supermarket.”</div>
-      <div class="bubble" style="background:${C.plum};color:${C.cream};max-width:860px;border-bottom-left-radius:12px">🔊 “Okay. Monday, 30 November, at 3 PM, I’ll remind you to go to the supermarket.”</div>
+      <div class="bubble" style="background:#fff;justify-self:end;max-width:840px;border-bottom-right-radius:12px">🎙️ “On December 18 at 3pm remind me to go to the supermarket.”</div>
+      <div class="bubble" style="background:${C.plum};color:${C.cream};max-width:860px;border-bottom-left-radius:12px">🔊 “Okay. Friday, 18 December, at 3 PM, I’ll remind you to go to the supermarket.”</div>
     </div>
     <div style="margin-top:36px;display:flex;flex-wrap:wrap;gap:14px">
-      ${['📅 On December 5th', '📅 On the 2nd at 10', '📅 Dec 15 at 9am'].map(t => `<span style="font-size:32px;font-weight:700;padding:14px 24px;border-radius:999px;background:${C.cream}">${t}</span>`).join('')}
+      ${['📅 On December 24th', '📅 On the 2nd at 10', '📅 Jan 15 at 9am'].map(t => `<span style="font-size:32px;font-weight:700;padding:14px 24px;border-radius:999px;background:${C.cream}">${t}</span>`).join('')}
     </div>
     ${brand(C.plum)}</div>`,
   '11-modo-noite': `<div class="p" style="background:#1b0716;color:${C.cream}">
