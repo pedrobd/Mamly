@@ -168,7 +168,12 @@ button { cursor: pointer; }
 .item-bar { height: 6px; border-radius: 99px; background: var(--bg-2); margin-top: 10px; overflow: hidden; }
 .item-bar i { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
 
-.item-when { text-align: right; display: grid; justify-items: end; gap: 2px; }
+.item-when { text-align: right; display: grid; justify-items: end; gap: 2px; background: none; border: 0; padding: 0; color: inherit; font: inherit; }
+.edit-hint { display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; height: 24px; padding: 0 9px; border-radius: 99px; background: var(--bg-2); color: var(--ink-2); font-size: 12px; font-weight: 700; }
+.edit-hint svg { width: 12px; height: 12px; }
+#next { cursor: pointer; }
+.next-edit { display: inline-flex; align-items: center; gap: 5px; margin-top: 10px; padding: 4px 10px; border-radius: 99px; background: rgba(255,255,255,.18); color: #fff; font-size: 13px; font-weight: 700; }
+.next-edit svg { width: 13px; height: 13px; }
 .item-when b {
   font-family: var(--display); font-size: 22px; font-weight: 700; letter-spacing: -.03em; line-height: 1;
   font-variant-numeric: tabular-nums;
