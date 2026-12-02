@@ -1727,6 +1727,10 @@
         run('Todos os dias menos ao fim de semana às 7h correr', 'Every day except weekends at 7 go running'),
         run('Dia 5 de cada mês pagar a renda', 'On the 5th of every month pay the rent'),
       ]],
+      [L('📞 Ligar', '📞 Call'), [
+        run('Às 10h ligar ao mecânico', 'At 10 call the mechanic', L('Na hora pergunto «Queres que ligue?». Liga em Definições → 🔔 Avisos', 'When it\'s time I ask “Want me to call?”. Turn it on in Settings → 🔔 Reminders')),
+        tip('Sim', 'Yes', L('Abro a chamada com o número dos teus contactos. Tu é que carregas em ligar', 'I open the call with the number from your contacts. You tap call')),
+      ]],
       [L('✅ Quando o aviso toca', '✅ When a reminder rings'), [
         tip('Feito', 'Done', L('Fica feito', 'It\'s ticked off')),
         tip('Adia 15 minutos', 'Snooze 15 minutes', L('Volta a lembrar daqui a 15 minutos', 'Reminds you again in 15 minutes')),
