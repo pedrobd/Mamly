@@ -627,11 +627,15 @@ button { cursor: pointer; }
 .alert-call { margin-top: 12px; width: 100%; max-width: 360px; height: 54px; border-radius: 999px; border: 2px solid rgba(255,255,255,.55);
   background: rgba(255,255,255,.14); color: #fff; font: inherit; font-weight: 800; font-size: 18px; cursor: pointer; }
 
-/* 🎤 Mudar a falar (ecrã de edição) */
-.e-voice { margin: 0 0 14px; }
-.e-voice .btn { width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
-.e-voice .btn.listening { background: var(--accent); color: #fff; animation: evPulse 1.2s ease-in-out infinite; }
-.e-voice-hint { margin: 8px 2px 0; font-size: 13px; line-height: 1.35; color: var(--muted); }
+/* 🎤 Falar (ecrã de edição) */
+#editDlg .dlg-head { grid-template-columns: 1fr auto auto; column-gap: 10px; }
+.e-voice-btn { display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 16px 0 13px; border-radius: 999px; border: 0;
+  background: var(--accent); color: #fff; font: inherit; font-size: 15px; font-weight: 800; }
+.e-voice-btn svg { width: 18px; height: 18px; }
+.e-voice-btn.listening { animation: evPulse 1.2s ease-in-out infinite; }
+.e-voice-hint { margin: 0 2px; font-size: 13px; line-height: 1.35; color: var(--muted); }
 @keyframes evPulse { 50% { box-shadow: 0 0 0 8px var(--accent-soft); } }
 .btn.pulse { animation: savePulse .9s ease-out 2; }
 @keyframes savePulse { 0% { box-shadow: 0 0 0 0 var(--accent); } 100% { box-shadow: 0 0 0 12px transparent; } }
+#editDlg h2 { font-size: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+#editDlg .e-voice-btn { padding: 0 14px 0 11px; }

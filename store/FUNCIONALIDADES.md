@@ -30,7 +30,7 @@ Lista para responder depressa quando alguém pergunta.
 - Depois do aviso, fica a ouvir: «**feito**», «**adia 15 minutos**», «**apaga**».
 - Com vários lembretes no mesmo aviso: «feito padaria», «feito tudo».
 - **Mudar:** «muda o dentista para as 5», «adia o ginásio para sexta». ⏳
-- **Editar a falar:** tocas no lembrete → 🎤 «Mudar a falar» e dizes só a mudança: «para as 5», «sexta às 10», «de hora a hora até às 18h», «muda o texto para…», «apaga». Os campos enchem-se sozinhos e carregas em Guardar. ⏳
+- **Editar a falar:** tocas no lembrete → 🎤 «Falar» e dizes só a mudança: «para as 5», «sexta às 10», «de hora a hora até às 18h», «muda o texto para…», «apaga». Os campos enchem-se sozinhos e carregas em Guardar. ⏳
 - **Apagar:** «apaga o supermercado», com botão Desfazer. ⏳
 - **Perguntar:** «o que tenho hoje?», «e amanhã?», «esta semana?», «na sexta?». ⏳
 

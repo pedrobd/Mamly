@@ -1389,7 +1389,7 @@
   let pendingRecur = null; // rotina dita no ecrã de edição, só aplicada ao carregar em Guardar
   function openEdit(r) {
     editing = r; pendingRecur = null;
-    $('eVoiceHint').textContent = L('Diz, por exemplo: «para as 5», «sexta às 10», «de hora a hora até às 18h», «muda o texto para…»', 'Say, for example: “to 5pm”, “Friday at 10”, “every hour until 6pm”, “rename to…”');
+    $('eVoiceHint').textContent = L('🎤 Toca em Falar e diz, por exemplo, «para as 18» ou «sexta às 10».', '🎤 Tap Talk and say, for example, “to 6pm” or “Friday at 10”.');
     $('eTask').value = r.text;
     $('eInterval').querySelectorAll('option[data-recur]').forEach(o => o.remove());
     setDays([1, 2, 3, 4, 5]);
@@ -1400,7 +1400,7 @@
       $('eStart').value = recurTime(r.recur);
       $('eEnd').value = r.recur.every ? recurUntil(r.recur) : ''; $('eDeadline').checked = false;
       syncEditFields();
-      $('editDlg').showModal();
+      showEditDlg();
       return;
     }
     if (r.recur) {
@@ -1409,7 +1409,7 @@
       $('eStart').value = recurTime(r.recur);
       $('eEnd').value = ''; $('eDeadline').checked = false;
       syncEditFields();
-      $('editDlg').showModal();
+      showEditDlg();
       return;
     }
     $('eInterval').value = r.once ? '0' : String(r.interval);
@@ -1424,7 +1424,13 @@
     $('eEnd').value = r.end ? toTimeInput(r.end) : '';
     $('eDeadline').checked = !!r.hasDeadline;
     syncEditFields();
-    $('editDlg').showModal();
+    showEditDlg();
+  }
+  // abre sempre no topo (com o botão 🎤 Falar à vista), mesmo que da última vez tenhas descido até ao Guardar
+  function showEditDlg() {
+    const d = $('editDlg');
+    d.showModal(); d.scrollTop = 0;
+    requestAnimationFrame(() => { d.scrollTop = 0; });
   }
   function syncEditFields() {
     const v = $('eInterval').value, days = v === 'days';
@@ -1693,7 +1699,7 @@
   });
 
   $('eInterval').addEventListener('change', syncEditFields);
-  // 🎤 Mudar a falar: o que disseres só preenche os campos; nada muda até carregares em Guardar
+  // 🎤 Falar: o que disseres só preenche os campos; nada muda até carregares em Guardar
   async function voiceEdit(text) {
     const r = editing; if (!r || !text) return;
     const P = EN && window.LembreteParserEN ? LembreteParserEN : LembreteParser;
@@ -1847,7 +1853,7 @@
         tip('Feito padaria · Feito tudo', 'Done bakery · All done', L('Quando há vários avisos juntos', 'When several ring together')),
       ]],
       [L('✏️ Mudar e apagar', '✏️ Change and delete'), [
-        tip('Para as 5 · Sexta às 10 · Apaga', 'To 5pm · Friday at 10 · Delete', L('Toca no lembrete → 🎤 Mudar a falar, e diz só a mudança', 'Tap the reminder → 🎤 Change by voice, and just say the change')),
+        tip('Para as 5 · Sexta às 10 · Apaga', 'To 5pm · Friday at 10 · Delete', L('Toca no lembrete → 🎤 Falar, e diz só a mudança', 'Tap the reminder → 🎤 Talk, and just say the change')),
         tip('Muda o dentista para as 5', 'Move the dentist to 5'),
         tip('Adia o ginásio para sexta', 'Move the gym to Friday'),
         tip('Apaga o supermercado', 'Delete the supermarket'),
@@ -2442,7 +2448,7 @@
     '. A app não tem contas, não tem publicidade e não envia os teus lembretes para lado nenhum.': ". The app has no accounts, no ads, and doesn't send your reminders anywhere.",
     'Quando falas para o microfone, o áudio é transformado em texto pelo serviço de voz do Android (normalmente da Google), como num ditado normal. A voz que lê os avisos também é a do Android.': "When you speak into the microphone, the audio is turned into text by Android's speech service (usually Google's), like normal dictation. The voice reading reminders is also Android's.",
     'Se desinstalares a app, os lembretes são apagados.': 'If you uninstall the app, your reminders are deleted.',
-    'Testar voz': 'Test voice', 'Toca para editar': 'Tap to edit', 'Mudar a falar': 'Change by voice', 'Olá! Eu sou o Mamly 💛': "Hi! I'm Mamly 💛", 'Dizes-me o que tens de fazer e eu lembro-te': 'Tell me what you need to do and I’ll remind you', 'em voz alta': 'out loud', ', à hora certa. E insisto até fazeres.': ', right on time. And I’ll keep at it until it’s done.', 'Como te chamas? (a voz chama-te pelo nome)': 'What’s your name? (the voice will call you by it)', 'Seguinte': 'Next', 'Fala comigo como falas com alguém': 'Talk to me like you’d talk to a friend', 'Toca no microfone e diz, por exemplo:': 'Tap the microphone and say, for example:', '«Daqui a 20 minutos tirar a roupa da máquina»': '“In 20 minutes take the laundry out”', '«Todos os dias às 9h tomar a medicação»': '“Every day at 9 take my meds”', '«De hora a hora até às 17h ir ao mecânico»': '“Every hour until 5pm go to the mechanic”', 'Quando o aviso tocar, podes responder': 'When a reminder rings, you can reply', '«feito»': '“done”', 'ou': 'or', '«adia 15 minutos»': '“snooze 15 minutes”', 'Para tocar com o ecrã desligado': 'To ring with the screen off', 'O Android precisa de algumas autorizações. Toca em cada uma, faz o que diz e volta aqui:': 'Android needs a few permissions. Tap each one, do what it says and come back:', 'Para veres os avisos. Toca em «Permitir».': 'So you can see reminders. Tap “Allow”.', 'Para tocar à hora certa. Liga «Permitir alarmes e lembretes».': 'So it rings on time. Turn on “Allow setting alarms and reminders”.', 'Para o Android não desligar o Mamly. Toca em «Utilização da bateria» (ou «Bateria») e escolhe «Sem restrições». Se aparecer «Permitir utilização em segundo plano», toca nessas palavras (não no botão) e escolhe «Sem restrições».': 'So Android doesn’t shut Mamly down. Tap “App battery usage” (or “Battery”) and choose “Unrestricted”. If you see “Allow background usage”, tap the words (not the switch) and choose “Unrestricted”.', 'Para falares os lembretes. Toca em «Permitir».': 'So you can speak your reminders. Tap “Allow”.', 'Notificações': 'Notifications', 'Alarmes e lembretes': 'Alarms & reminders', 'Funcionar em segundo plano': 'Run in the background', 'Microfone': 'Microphone', 'Começar': 'Start', 'Horas de silêncio': 'Quiet hours', '📅 Calendário': '📅 Calendar', 'Avisar dos eventos do teu Google Calendar': 'Remind me of my Google Calendar events', '🗣️ Voz': '🗣️ Voice', 'língua, voz, velocidade': 'language, voice, speed', '🔔 Avisos': '🔔 Reminders', 'silêncio, resumo do dia, ecrã bloqueado': 'quiet hours, daily summary, lock screen', 'avisos dos eventos do Google Calendar': 'reminders for your Google Calendar events', '✨ Mais': '✨ More', 'widget, cópia de segurança, Instagram': 'widget, backup, Instagram', '· Avisar dos eventos do teu calendário': '· Remind me of my calendar events', 'Para ler os teus calendários, o Mamly precisa de autorização.': 'To read your calendars, Mamly needs permission.', 'Dar acesso': 'Allow access', 'Calendários a seguir': 'Calendars to follow', 'Avisar': 'Remind me', '3 dias antes': '3 days before', '2 dias antes': '2 days before', '1 dia antes': '1 day before', '1 hora antes': '1 hour before', 'À hora do evento': 'At the event time', 'Avisos de dias antes, às': 'Day-before reminders at', 'Só eventos com hora. O Mamly só lê o calendário: não muda nada e nada sai do telemóvel.': 'Only events with a time. Mamly only reads your calendar: it changes nothing and nothing leaves your phone.', 'Para uma pausa, diz ao microfone: «não me incomodes das 15h às 16h» ou «durante 1 hora».': 'For a break, tell the mic: “don’t disturb me from 3 to 4pm” or “for 1 hour”.', 'Não incomodar': 'Do not disturb', '· Não repetir avisos de noite': "· Don't repeat reminders at night", 'Das': 'From', 'Os avisos com hora marcada (ex.: «às 7h», «todos os dias às 9h») tocam sempre.': 'Reminders set for a specific time (e.g. “at 7”, “every day at 9”) always ring.', 'Com o ecrã bloqueado, mostrar o aviso por cima (como um despertador), para poderes responder por voz': 'When the screen is locked, show the reminder on top (like an alarm clock) so you can reply by voice', 'Responder por voz com o ecrã bloqueado': 'Reply by voice with the screen locked', 'Testar com ecrã desligado': 'Test with screen off',
+    'Testar voz': 'Test voice', 'Toca para editar': 'Tap to edit', 'Mudar a falar': 'Change by voice', 'Falar': 'Talk', 'Olá! Eu sou o Mamly 💛': "Hi! I'm Mamly 💛", 'Dizes-me o que tens de fazer e eu lembro-te': 'Tell me what you need to do and I’ll remind you', 'em voz alta': 'out loud', ', à hora certa. E insisto até fazeres.': ', right on time. And I’ll keep at it until it’s done.', 'Como te chamas? (a voz chama-te pelo nome)': 'What’s your name? (the voice will call you by it)', 'Seguinte': 'Next', 'Fala comigo como falas com alguém': 'Talk to me like you’d talk to a friend', 'Toca no microfone e diz, por exemplo:': 'Tap the microphone and say, for example:', '«Daqui a 20 minutos tirar a roupa da máquina»': '“In 20 minutes take the laundry out”', '«Todos os dias às 9h tomar a medicação»': '“Every day at 9 take my meds”', '«De hora a hora até às 17h ir ao mecânico»': '“Every hour until 5pm go to the mechanic”', 'Quando o aviso tocar, podes responder': 'When a reminder rings, you can reply', '«feito»': '“done”', 'ou': 'or', '«adia 15 minutos»': '“snooze 15 minutes”', 'Para tocar com o ecrã desligado': 'To ring with the screen off', 'O Android precisa de algumas autorizações. Toca em cada uma, faz o que diz e volta aqui:': 'Android needs a few permissions. Tap each one, do what it says and come back:', 'Para veres os avisos. Toca em «Permitir».': 'So you can see reminders. Tap “Allow”.', 'Para tocar à hora certa. Liga «Permitir alarmes e lembretes».': 'So it rings on time. Turn on “Allow setting alarms and reminders”.', 'Para o Android não desligar o Mamly. Toca em «Utilização da bateria» (ou «Bateria») e escolhe «Sem restrições». Se aparecer «Permitir utilização em segundo plano», toca nessas palavras (não no botão) e escolhe «Sem restrições».': 'So Android doesn’t shut Mamly down. Tap “App battery usage” (or “Battery”) and choose “Unrestricted”. If you see “Allow background usage”, tap the words (not the switch) and choose “Unrestricted”.', 'Para falares os lembretes. Toca em «Permitir».': 'So you can speak your reminders. Tap “Allow”.', 'Notificações': 'Notifications', 'Alarmes e lembretes': 'Alarms & reminders', 'Funcionar em segundo plano': 'Run in the background', 'Microfone': 'Microphone', 'Começar': 'Start', 'Horas de silêncio': 'Quiet hours', '📅 Calendário': '📅 Calendar', 'Avisar dos eventos do teu Google Calendar': 'Remind me of my Google Calendar events', '🗣️ Voz': '🗣️ Voice', 'língua, voz, velocidade': 'language, voice, speed', '🔔 Avisos': '🔔 Reminders', 'silêncio, resumo do dia, ecrã bloqueado': 'quiet hours, daily summary, lock screen', 'avisos dos eventos do Google Calendar': 'reminders for your Google Calendar events', '✨ Mais': '✨ More', 'widget, cópia de segurança, Instagram': 'widget, backup, Instagram', '· Avisar dos eventos do teu calendário': '· Remind me of my calendar events', 'Para ler os teus calendários, o Mamly precisa de autorização.': 'To read your calendars, Mamly needs permission.', 'Dar acesso': 'Allow access', 'Calendários a seguir': 'Calendars to follow', 'Avisar': 'Remind me', '3 dias antes': '3 days before', '2 dias antes': '2 days before', '1 dia antes': '1 day before', '1 hora antes': '1 hour before', 'À hora do evento': 'At the event time', 'Avisos de dias antes, às': 'Day-before reminders at', 'Só eventos com hora. O Mamly só lê o calendário: não muda nada e nada sai do telemóvel.': 'Only events with a time. Mamly only reads your calendar: it changes nothing and nothing leaves your phone.', 'Para uma pausa, diz ao microfone: «não me incomodes das 15h às 16h» ou «durante 1 hora».': 'For a break, tell the mic: “don’t disturb me from 3 to 4pm” or “for 1 hour”.', 'Não incomodar': 'Do not disturb', '· Não repetir avisos de noite': "· Don't repeat reminders at night", 'Das': 'From', 'Os avisos com hora marcada (ex.: «às 7h», «todos os dias às 9h») tocam sempre.': 'Reminders set for a specific time (e.g. “at 7”, “every day at 9”) always ring.', 'Com o ecrã bloqueado, mostrar o aviso por cima (como um despertador), para poderes responder por voz': 'When the screen is locked, show the reminder on top (like an alarm clock) so you can reply by voice', 'Responder por voz com o ecrã bloqueado': 'Reply by voice with the screen locked', 'Testar com ecrã desligado': 'Test with screen off',
     'Língua': 'Language', 'Automática (a do telemóvel)': 'Automatic (phone language)', 'Contacto:': 'Contact:', 'Segue-nos no Instagram': 'Follow us on Instagram', 'Apoiantes do Mamly': 'Mamly supporters', 'Este espaço pode ser teu': 'This space could be yours', 'Queres apoiar o projeto? Fala connosco.': 'Want to support the project? Get in touch.',
     // atributos
     'Impede o ecrã de desligar enquanto a página está aberta': 'Keeps the screen on while the page is open',
