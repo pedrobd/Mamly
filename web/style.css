@@ -639,3 +639,5 @@ button { cursor: pointer; }
 @keyframes savePulse { 0% { box-shadow: 0 0 0 0 var(--accent); } 100% { box-shadow: 0 0 0 12px transparent; } }
 #editDlg h2 { font-size: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 #editDlg .e-voice-btn { padding: 0 14px 0 11px; }
+.e-main-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: -4px; }
+.e-main-actions .btn { width: 100%; justify-content: center; text-align: center; }
