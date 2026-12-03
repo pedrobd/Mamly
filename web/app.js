@@ -634,6 +634,12 @@
     nativeLog(text ? L('Resposta: «', 'Reply: “') + text + L('»', '”') : L('Sem resposta', 'No reply') + (err ? ' (' + err + ')' : ''));
     $('alertHint').textContent = '';
     if (!text || !current) return;
+    await answerAlert(text, r, round);
+  }
+  // resposta ao aviso que está no ecrã (vinda da escuta do aviso ou do microfone/widget)
+  async function answerAlert(text, r, round) {
+    round = round || 0;
+    const grp = groupNow();
     const t = text.toLowerCase();
     if (!grp) {
       if (current.r !== r) return;
@@ -1135,7 +1141,9 @@
   // aberto pelo widget do ecrã principal (ou pelo atalho do ícone): começa logo a ouvir
   function checkListenRequest() {
     if (!NATIVE || !NATIVE.takeListen || !NATIVE.takeListen()) return;
-    if (micBusy || !$('alert').hidden || $('welcomeDlg').open) return;
+    if (micBusy || $('welcomeDlg').open) return;
+    // há um aviso no ecrã: o microfone serve na mesma (para responder ao aviso ou para criar um lembrete novo)
+    if (!$('alert').hidden) { cancelSpeech(); stopListening(); $('alertHint').textContent = ''; }
     document.querySelectorAll('dialog[open]').forEach(d => d.close());
     setTimeout(() => { if (!micBusy) onMic(); }, 350);
   }
@@ -1153,12 +1161,25 @@
     clearTimeout(transcriptTimer);
     $('transcript').textContent = '';
     try {
-      const text = await listen({ onInterim: (t) => { $('transcript').textContent = '“' + t + '”'; } });
+      const overAlert = !$('alert').hidden;
+      if (overAlert) $('alertHint').textContent = L('A ouvir… diz «feito», ou um lembrete novo.', 'Listening… say “done”, or a new reminder.');
+      const text = await listen({ onInterim: (t) => { $('transcript').textContent = '“' + t + '”'; if (overAlert && !$('alert').hidden) $('alertHint').textContent = '“' + t + '”'; } });
+      if (overAlert) $('alertHint').textContent = '';
       $('mic').classList.remove('listening');
       $('micLabel').textContent = L('Toca e fala', 'Tap and talk');
       micBusy = false;
       if (!text) { $('transcript').textContent = L('Não ouvi nada. Tenta outra vez.', "I didn't hear anything. Try again."); hideTranscriptSoon(); return; }
       $('transcript').textContent = '“' + text + '”';
+      // com um aviso no ecrã: «feito», «adia 15 minutos», «apaga» respondem ao aviso; outra coisa é um lembrete novo
+      if (!$('alert').hidden && current) {
+        const t = text.toLowerCase().trim();
+        const short = t.split(/\s+/).length <= 5;
+        const isAnswer = short && (/^(?:(?:já\s+)?(?:feito|fiz|está|foi|fui|tratei)|pronto|despachad|done|did it|finished|all done|feito tudo)\b/.test(t)
+          || /^(?:adia|adiar|mais tarde|depois|snooze|later)\b/.test(t) || /^(?:apaga|apagar|esquece|delete|forget it)\b/.test(t)
+          || (current.r && current.r.call && YES_RE.test(t)));
+        if (isAnswer) { await answerAlert(text, current.r, 0); hideTranscriptSoon(); return; }
+        hideAlert(); // o aviso fica por fazer (volta a lembrar), e segue para o lembrete novo
+      }
       await handleInput(text);
       hideTranscriptSoon();
     } catch (e) {
