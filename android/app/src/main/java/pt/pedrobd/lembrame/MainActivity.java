@@ -92,6 +92,8 @@ public class MainActivity extends Activity {
     private String pendingSharedLink = null;
     private boolean pageReady = false;
     private boolean overLock = false;
+    private boolean popMode = false; // aviso aberto por cima de outra app: no fim volta a essa app
+    static volatile boolean visible = false;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable lockTimeout = this::alertClosed;
 
@@ -196,6 +198,7 @@ public class MainActivity extends Activity {
     private void handleAlertIntent(Intent i) {
         if (i == null || i.getStringExtra("alert") == null) return;
         i.removeExtra("alert");
+        if (i.getBooleanExtra("pop", false)) { popMode = true; i.removeExtra("pop"); }
         showOverLock(true);
         wakeScreen();
         handler.removeCallbacks(lockTimeout);
@@ -236,7 +239,8 @@ public class MainActivity extends Activity {
                 if (!overLock) return;
                 showOverLock(false);
                 KeyguardManager km = getSystemService(KeyguardManager.class);
-                if (km != null && km.isKeyguardLocked()) moveTaskToBack(true);
+                boolean pop = popMode; popMode = false;
+                if ((km != null && km.isKeyguardLocked()) || pop) moveTaskToBack(true);
             }, 2500);
         });
     }
@@ -266,8 +270,15 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onPause() {
+        super.onPause();
+        visible = false;
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
+        visible = true;
         current = new WeakReference<>(this);
         // a pessoa pode ter acabado de instalar a voz portuguesa: volta a verificar
         if (speech != null && speech.noPortuguese()) { speech.shutdown(); speech = newSpeech(); }

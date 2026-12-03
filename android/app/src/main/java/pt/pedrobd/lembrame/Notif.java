@@ -91,6 +91,25 @@ final class Notif {
         }
         try { NotificationManagerCompat.from(c).notify(idFor(rid), b.build()); }
         catch (SecurityException ignored) {}
+        popOver(c, rid);
+    }
+
+    /** Telemóvel desbloqueado e em uso: abre o aviso por cima da app que está aberta, para se poder responder «feito» a falar.
+     *  Só se a pessoa ligou a opção e deu a autorização «Aparecer por cima de outras apps». */
+    private static void popOver(Context c, String rid) {
+        try {
+            JSONObject st = Store.settings(c);
+            if (!st.optBoolean("popAlert", false) || rid.startsWith("brief") || MainActivity.visible) return;
+            if (android.os.Build.VERSION.SDK_INT >= 23 && !android.provider.Settings.canDrawOverlays(c)) { Store.log(c, "Aviso por cima: falta a autorização «Aparecer por cima»"); return; }
+            android.os.PowerManager pm = c.getSystemService(android.os.PowerManager.class);
+            android.app.KeyguardManager km = c.getSystemService(android.app.KeyguardManager.class);
+            if (pm == null || !pm.isInteractive() || (km != null && km.isKeyguardLocked())) return; // bloqueado: trata o ecrã inteiro
+            Intent i = new Intent(c, MainActivity.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+                    .putExtra("alert", rid).putExtra("pop", true);
+            c.startActivity(i);
+            Store.log(c, "Aviso aberto por cima da app em uso");
+        } catch (Exception ex) { Store.log(c, "Aviso por cima falhou: " + ex.getMessage()); }
     }
 
     private static PendingIntent action(Context c, String act, JSONObject e, int minutes) {

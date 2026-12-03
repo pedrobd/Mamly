@@ -226,9 +226,19 @@ public class Bridge {
             o.put("mic", a.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED);
             o.put("calendar", CalendarSync.granted(a));
             o.put("contacts", Contacts.granted(a));
+            o.put("overlay", Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(a));
             o.put("maker", (Build.MANUFACTURER == null ? "" : Build.MANUFACTURER).toLowerCase(java.util.Locale.ROOT));
         } catch (JSONException ignored) {}
         return o.toString();
+    }
+
+    /** «Aparecer por cima de outras apps»: deixa o aviso abrir enquanto usas o telemóvel, para responderes por voz. */
+    @JavascriptInterface
+    public void requestOverlay() {
+        a.runOnUiThread(() -> {
+            try { a.startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + a.getPackageName()))); }
+            catch (Exception e) { try { a.startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + a.getPackageName()))); } catch (Exception ignored) {} }
+        });
     }
 
     @SuppressLint("BatteryLife")

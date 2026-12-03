@@ -21,6 +21,7 @@ Lista para responder depressa quando alguém pergunta.
 - **Fala em voz alta**, mesmo com o telemóvel bloqueado ou no bolso.
 - Pode usar o **volume do alarme**, para se ouvir mesmo em silêncio.
 - **Aviso em ecrã inteiro** por cima do ecrã de bloqueio, como um despertador.
+- **A usar o telemóvel?** (opcional) O aviso abre por cima da app em que estás e podes responder «feito» a falar; no fim volta à tua app. ⏳
 - **Frases variadas**, para não te habituares a ignorar.
 - **Diz quanto falta:** «É a terceira vez, falta 1 hora», «É o último». ⏳
 - **Insiste se não respondes:** volta aos 10, 20 e 30 minutos. ⏳
