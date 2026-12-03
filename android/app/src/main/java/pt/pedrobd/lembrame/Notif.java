@@ -89,6 +89,9 @@ final class Notif {
                     || c.getSystemService(NotificationManager.class).canUseFullScreenIntent();
             Store.log(c, allowed ? "Aviso em ecrã inteiro: permitido" : "Aviso em ecrã inteiro: NÃO permitido (falta autorização)");
         }
+        // Se a notificação anterior deste lembrete ainda lá está (não respondeste), o Android só a «atualiza»
+        // e não volta a abrir o aviso em ecrã inteiro. Tirar a antiga primeiro faz com que volte a abrir e a ouvir.
+        try { NotificationManagerCompat.from(c).cancel(idFor(rid)); } catch (RuntimeException ignored) {}
         try { NotificationManagerCompat.from(c).notify(idFor(rid), b.build()); }
         catch (SecurityException ignored) {}
         popOver(c, rid);
