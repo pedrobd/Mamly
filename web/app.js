@@ -870,6 +870,8 @@
 
   // ---------- criar a partir de texto/voz ----------
   let lastCreated = null;
+  // palavras soltas no início que não mudam o pedido: «afinal muda…», «olha, apaga…», «actually move…»
+  const FILLER_RE = /^(?:(?:afinal|ent[ãa]o|olha|ok|okay|pronto|sim|quer dizer|em vez disso|ah|eh|hum|uh|bem|epá|ep[aá]|actually|so|well|oh|instead|wait|sorry)\b[,.!]?\s+)+/i;
   async function handleInput(text, opts) {
     opts = opts || {};
     text = text.trim();
@@ -882,20 +884,25 @@
     }
     if (DND_OFF_RE.test(t)) return stopDnd(true);
     if (DND_RE.test(t) && !/\b(?:lembra|lembrar|avisa-me (?:de|para|que)|remind)\b/.test(t)) return startDnd(text);
-    const doneM = t.match(/^(?:já\s+)?(?:fiz|feito|terminei|acabei|já fui)\s+(?:o|a|de|que)?\s*(.+)$/)
-      || t.match(/^(?:i\s+)?(?:did|done|finished|completed|i've done)\s+(?:the\s+|with\s+)?(.+)$/);
+    const tv = t.replace(FILLER_RE, '');
+    const doneM = tv.match(/^(?:já\s+)?(?:fiz|feito|terminei|acabei|já fui)\s+(?:o|a|de|que)?\s*(.+)$/)
+      || tv.match(/^(?:i\s+)?(?:did|done|finished|completed|i've done)\s+(?:the\s+|with\s+)?(.+)$/);
     if (doneM) {
       const r = findByWords(doneM[1]);
       if (r) { await markDone(r, true); return; }
     }
     // editar e apagar por voz: «apaga o supermercado», «muda o dentista para as 5», «adia o ginásio para amanhã»
-    const delM = t.match(/^(?:apaga|apagar|elimina|eliminar|remove|remover|cancela|cancelar)\s+(?:(?:o|a|os|as)\s+)?(?:lembrete\s+(?:de\s+|do\s+|da\s+|para\s+)?)?(.+)$/)
-      || t.match(/^(?:delete|remove|cancel)\s+(?:the\s+)?(?:reminder\s+(?:to\s+|for\s+|about\s+)?)?(.+)$/);
+    const delM = tv.match(/^(?:apaga|apagar|elimina|eliminar|remove|remover|cancela|cancelar)\s+(?:(?:o|a|os|as)\s+)?(?:lembrete\s+(?:de\s+|do\s+|da\s+|para\s+)?)?(.+)$/)
+      || tv.match(/^(?:delete|remove|cancel)\s+(?:the\s+)?(?:reminder\s+(?:to\s+|for\s+|about\s+)?)?(.+)$/);
     // (se a frase tiver hora, é um lembrete novo — ex.: «cancelar a reunião às 15h» — e não um pedido para apagar)
     if (delM && (EN && window.LembreteParserEN ? LembreteParserEN : LembreteParser).parse(delM[1]).noTime) { const r = findByWords(delM[1]); if (r) return deleteByVoice(r); }
-    const movM = t.match(/^(?:muda|mudar|passa|passar|adia|adiar|altera|alterar|põe|poe|mete)\s+(?:(?:o|a|os|as)\s+)?(?:lembrete\s+(?:de\s+|do\s+|da\s+)?)?(.+?)\s+(?:para|pra)\s+(.+)$/)
-      || t.match(/^(?:move|change|reschedule|push|set)\s+(?:the\s+)?(?:reminder\s+(?:to\s+|for\s+)?)?(.+?)\s+to\s+(.+)$/);
+    const movM = tv.match(/^(?:muda|mudar|passa|passar|adia|adiar|altera|alterar|põe|poe|mete)\s+(?:(?:o|a|os|as)\s+)?(?:lembrete\s+(?:de\s+|do\s+|da\s+)?)?(.+?)\s+(?:para|pra)\s+(.+)$/)
+      || tv.match(/^(?:move|change|reschedule|push|set)\s+(?:the\s+)?(?:reminder\s+(?:to\s+|for\s+)?)?(.+?)\s+to\s+(.+)$/);
     if (movM) { const r = findByWords(movM[1]); if (r && await moveByVoice(r, movM[2])) return; }
+    // «muda para as 5» sem dizer qual: o último que criaste (nos últimos 15 minutos)
+    const movLast = tv.match(/^(?:muda|mudar|passa|passar|adia|adiar|altera|alterar)(?:-o|-a|\s+isso|\s+isto)?\s+(?:para|pra)\s+(.+)$/) || tv.match(/^(?:move|change|push)\s+(?:it|that)\s+to\s+(.+)$/);
+    if (movLast && lastCreated && !lastCreated.done && reminders.includes(lastCreated) && Date.now() - (lastCreated.createdAt || 0) < 15 * MIN
+        && await moveByVoice(lastCreated, movLast[1])) return;
 
     const p = (EN && window.LembreteParserEN ? LembreteParserEN : LembreteParser).parse(text, { defaultInterval: 60 });
     const r = {
@@ -1690,7 +1697,7 @@
   async function voiceEdit(text) {
     const r = editing; if (!r || !text) return;
     const P = EN && window.LembreteParserEN ? LembreteParserEN : LembreteParser;
-    const raw = text.trim().replace(/[.!?]+$/, ''), tl = raw.toLowerCase();
+    const raw = text.trim().replace(/[.!?]+$/, '').replace(FILLER_RE, ''), tl = raw.toLowerCase();
     if (/^(?:apaga|apagar|apaga isto|elimina|eliminar|remove|cancela|delete|delete it|remove it|cancel)\b/.test(tl) && raw.split(/\s+/).length <= 3) {
       $('editDlg').close(); await deleteByVoice(r); return;
     }
@@ -1703,7 +1710,7 @@
       await speak(L('Mudei o texto para: ', 'Changed the text to: ') + ren[1].trim() + L('. Carrega em Guardar.', '. Tap Save.'));
       return;
     }
-    let w = ' ' + raw.replace(/^(?:muda|mudar|passa|passar|adia|adiar|altera|alterar|p[õo]e|mete|move|change|reschedule|push|set)(?:\s+(?:isto|isso|it|this))?\s+/i, '')
+    let w = ' ' + raw.replace(/^(?:muda|mudar|passa|passar|adia|adiar|altera|alterar|p[õo]e|mete|move|change|reschedule|push|set)(?:-o|-a|\s+(?:isto|isso|it|this|a hora|o dia|the time|the day))?\s+/i, '')
       .replace(/^(?:para|pra|to)\s+/i, '') + ' ';
     w = w.replace(/^ [Aa]s /, ' às ').replace(/^ (\d{1,2}(?:[:h.]\d{2})?h?) /, ' às $1 ').replace(/^ (meio-dia|meia-noite)/, ' ao $1')
       .replace(/^ (segunda|ter[çc]a|quarta|quinta|sexta|s[áa]bado|domingo)\b/i, ' na $1').replace(/^ (\d{1,2}(?::\d{2})?\s*(?:am|pm)) /i, ' at $1 ')
@@ -1753,7 +1760,9 @@
       $('eDeadline').checked = !!q.hasDeadline;
       said = sayInterval(q.interval) + (q.end ? L(' até às ', ' until ') + sayTime(q.end) : '');
     }
-    if (q.task && !/^(lembrete|reminder)$/i.test(q.task)) $('eTask').value = q.task;
+    // só muda o texto se disseste mesmo uma tarefa nova (nunca «afinal muda», «passa», «ok»…)
+    if (q.task && !/^(lembrete|reminder)$/i.test(q.task) && !/\b(muda|mudar|passa|passar|adia|adiar|altera|alterar|afinal|mete|p[õo]e|move|change|push|set|reschedule)\b/i.test(q.task)
+        && q.task.split(/\s+/).length >= 2) $('eTask').value = q.task;
     syncEditFields();
     pulseSave();
     await speak(L('Ficou: ', 'Got it: ') + said + L('. Carrega em Guardar.', '. Tap Save.'));
