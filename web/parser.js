@@ -39,6 +39,8 @@
     s = s.replace(/(\d)\s*m(?=[\s,.!?])/g, '$1 minutos').replace(/(\d)\s*mins?(?=[\s,.!?])/g, '$1 minutos');
     s = s.replace(/\s(?:ao|o)\s+meio[- ]dia/g, ' às 12h').replace(/\s(?:à|a)\s+meia[- ]noite/g, ' às 23h59');
     s = s.replace(/meio[- ]dia/g, '12h').replace(/meia[- ]noite/g, '23h59');
+    // «até sexta», «até amanhã» = nesse dia
+    s = s.replace(new RegExp('\\sat[ée]\\s+(?:[àa]\\s+|ao\\s+)?(' + DOWRE_PT + ')(?=[\\s,.!?])', 'g'), ' atedia $1').replace(/\sat[ée]\s+amanhã(?=[\s,.!?])/g, ' amanhã');
     // refeições: «até à hora de almoço» = até às 13h; «ao jantar» = às 20h
     const MEAL = { 'pequeno-almoço': '8h', 'pequeno almoço': '8h', 'almoço': '13h', 'lanche': '16h30', 'jantar': '20h' };
     const MEALRE = '(pequeno[- ]almoço|almoço|almoco|lanche|jantar)';
@@ -48,7 +50,7 @@
     s = s.replace(new RegExp('\\s(?:ao|depois do)\\s+' + MEALRE + '(?=[\\s,.!?])', 'g'), (m, w) => (/depois/.test(m) ? ' ' + m.trim() : ' às ' + meal(w)));
     s = s.replace(/(\s(?:[àa]s|pelas?)\s+\d{1,2})\s+(\d{2})(?=[\s,.!?])/g, '$1:$2'); // «às 12 30»
     // hora dita sem «às» (o ditado às vezes come-o): «ir ao Lidl 6:00 da tarde», «18:30 ir ao Lidl», «ir ao Lidl 6 da tarde»
-    const KEEP = /^(?:[àa]s|pelas?|das?|at[ée]|de|e|a|para|entre|em|cada|depois|antes|ao|durante|dentro|menos|mais)$/;
+    const KEEP = /^(?:[àa]s?|pelas?|das?|at[ée]|de|e|a|para|entre|em|cada|depois|antes|ao|durante|dentro|menos|mais)$/;
     s = s.replace(/(\S*)\s(\d{1,2})(:\d{2}|h(?:\d{2})?)(?=[\s,.!?])/g, (m, prev, h, rest) => (KEEP.test(prev) || +h > 23 ? m : prev + ' às ' + h + rest));
     s = s.replace(/(\S*)\s(\d{1,2})(?=\s+(?:da|de)\s+(?:tarde|manhã|noite|madrugada)\b)/g, (m, prev, h) => (KEEP.test(prev) || +h > 12 ? m : prev + ' às ' + h));
     s = s.replace(/de meia em meia hora/g, 'a cada 30 minutos')
@@ -68,7 +70,12 @@
       (m, pre, num) => pre + phraseToDigits(num));
     s = s.replace(new RegExp('(\\d\\s*(?:h|horas?)?\\s+e\\s+)(' + NUMPHRASE + ')(?=[\\s,.!?])', 'g'),
       (m, pre, num) => pre + phraseToDigits(num));
+    // «daqui a uma hora e meia», «dentro de 2 horas e 15 minutos» → minutos
+    s = s.replace(/(\s(?:daqui a|dentro de|em|durante|por)\s+)(\d+)\s*h(?:oras?)?\s+e\s+(meia|\d+(?:\s*min(?:utos?)?)?)(?=[\s,.!?])/g,
+      (m, pre, h, mm) => pre + (parseInt(h, 10) * 60 + (mm === 'meia' ? 30 : parseInt(mm, 10))) + ' minutos');
     s = s.replace(/(\d{1,2})\s*horas?\s+e\s+(\d{1,2})\s*minutos?/g, '$1:$2');
+    // «daqui a 2 dias», «daqui a uma semana», «para a semana», «na próxima semana»
+    s = s.replace(/\s(?:daqui a|dentro de)\s+1\s+semana(?=[\s,.!?])/g, ' daqui a 7 dias');
     return s;
   }
 
@@ -128,8 +135,13 @@
     const cut = (re) => { const m = s.match(re); if (m) s = s.replace(m[0], ' '); return m; };
 
     let dayOffset = 0;
+    let dm0;
     if (cut(/\sdepois de amanhã(?=[\s,.!?])/)) dayOffset = 2;
     else if (cut(/\samanhã(?=[\s,.!?])/)) dayOffset = 1;
+    else if ((dm0 = cut(/\s(?:daqui a|dentro de)\s+(\d+)\s+dias?(?=[\s,.!?])/))) dayOffset = parseInt(dm0[1], 10);
+    else if (cut(/\s(?:para a semana|na pr[óo]xima semana|na semana que vem|para a pr[óo]xima semana)(?=[\s,.!?])/)) {
+      const wd0 = new Date(now).getDay(); dayOffset = ((8 - wd0) % 7) || 7; // segunda-feira seguinte
+    }
     cut(/\s(?:hoje|esta tarde|esta manhã|esta noite)(?=[\s,.!?])/);
     const tmp = String(input).toLowerCase();
     const gp = /esta tarde/.test(tmp) ? 'tarde' : /esta manhã|esta manha/.test(tmp) ? 'manhã' : /esta noite/.test(tmp) ? 'noite' : null;
@@ -164,6 +176,12 @@
         if (drop.length && days.length) { s = s.replace(ex[0], ' '); recur = { kind: 'weekly', days }; }
       }
     }
+    // «até sexta»: nesse dia (se hoje for sexta, é hoje)
+    let ad;
+    if (!recur && !dayOffset && (ad = cut(new RegExp('\\satedia\\s+(' + DOWRE_PT + ')(?=[\\s,.!?])')))) {
+      const d = dowOf(ad[1]); if (d != null) dayOffset = (d - new Date(now).getDay() + 7) % 7;
+    }
+    s = s.replace(/\satedia\s/g, ' na ');
     // um dia da semana, uma só vez: «na sexta às 10h», «na próxima segunda»
     if (!recur && !dayOffset) {
       // também sem «na» no início da frase («quarta-feira às 18h…») e com «à» («à sexta às 10»)
@@ -213,6 +231,7 @@
     const startM = cut(new RegExp('\\s(?:a partir d[ae]s?|desde\\s+[àa]s|come[çc]a(?:ndo|r)?\\s+[àa]s)\\s+' + TIME));
     const rel = cut(/\s(?:daqui a|dentro de|em)\s+(\d+)\s*(segundos?|seg|minutos?|min|horas?|h)(?=[\s,.!?])/);
     const at = cut(new RegExp('\\s(?:[àa]s|pelas?|para as|para [àa]s|à)\\s+' + TIME));
+    if (!period && /\s(?:acordar|levantar|despertar|pequeno[- ]almoço)(?=[\s,.!?])/.test(s)) period = 'manhã';
     if (pm) cut(new RegExp(pm[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
 
     if (recur) {
@@ -232,7 +251,7 @@
         if (recur.until.h * 60 + recur.until.m <= recur.h * 60 + recur.m) recur.until = { h: 23, m: 0 };
       }
       const task0 = restoreCase(cleanTask(s), String(input));
-      const say0 = task0.match(/^(?:diz|dizer|fala|falar|repete|repetir)(?:-me)?\s+(?:que\s+)?(.+)$/i);
+      const say0 = task0.match(/^(?:diz|fala|repete)(?:-me)?\s+(?!(?:à|ao|aos|às|a|o)\s)(?:que\s+)?(.+)$/i);
       return { task: task0, interval: null, firstAt: nextRecur(recur, now)[0], end: null, once: false, hasDeadline: false,
         say: say0 ? say0[1] : null, forMs: null, fromNow: false, recur };
     }
@@ -300,7 +319,7 @@
 
     const task = restoreCase(cleanTask(s), String(input));
     // "diz o meu nome", "diz bebe água": a voz diz exatamente isso, sem "Lembrete:"
-    const sayM = task.match(/^(?:diz|dizer|fala|falar|repete|repetir)(?:-me)?\s+(?:que\s+)?(.+)$/i);
+    const sayM = task.match(/^(?:diz|fala|repete)(?:-me)?\s+(?!(?:à|ao|aos|às|a|o)\s)(?:que\s+)?(.+)$/i);
     // janela de tempo dita (para «não me incomodes das 15h às 16h», «até às 17h», «durante 1 hora»)
     const w0 = rStart || start || null;
     const win = rEnd ? { from: rStart || now, to: rEnd }
@@ -326,6 +345,7 @@
       /^\s*(?:eu\s+)?(?:quero|queria|gostava\s+de|preciso)\s+(?=[a-záéíóúâêôãõç]*(?:ar|er|ir|or|ôr|pôr)\b)/,
       /^\s*(?:não\s+)?(?:me\s+)?(?:posso|quero)\s+(?:me\s+)?esquecer(?:-me)?\s*(?:de que|de|que)?\s+/,
       /^\s*(?:que|de|e|para|a)\s+/,
+      /^\s*me\s+(?=(?:re)?lembrar\b)/,
     ];
     for (let i = 0; i < 4; i++) lead.forEach(re => { t = t.replace(re, ' '); });
     t = t.replace(/[,\s]+(?:e\s+)?(?:re)?(?:lembra|avisa)[- ]?(?:-?me|me)(?:\s+(?:disso|disto))?\s*$/, ' ');

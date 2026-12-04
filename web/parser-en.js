@@ -58,6 +58,10 @@
       .replace(/\b(\d{1,2}) (?:minutes? )?to (\d{1,2})\b(?!\s*(?:minutes?|hours?|mins?))/g, (m, mi, h) => (Math.max(0, +h - 1)) + ':' + String(60 - +mi).padStart(2, '0'));
     // "4 30 pm" → "4:30pm"
     s = s.replace(/\b(\d{1,2}) (\d{2})(?=\s*(?:am|pm)?(?:[\s,.!?]))/g, '$1:$2');
+    // "in an hour and a half", "in 2 hours and 15 minutes" → minutes
+    s = s.replace(/(\s(?:in|within|for)\s+)(\d+)\s*(?:hours?|hrs?|h)\s+and\s+(?:a\s+)?(half|\d+\s*(?:minutes?|mins?)?)(?=[\s,.!?])/g,
+      (m, pre, h, mm) => pre + (parseInt(h, 10) * 60 + (mm === 'half' ? 30 : parseInt(mm, 10))) + ' minutes');
+    s = s.replace(/(\s(?:in|within)\s+)(?:a|1)\s+week(?=[\s,.!?])/g, '$17 days');
     return s;
   }
 
@@ -115,8 +119,11 @@
     const cut = (re) => { const m = s.match(re); if (m) s = s.replace(m[0], ' '); return m; };
 
     let dayOffset = 0;
+    let dm0;
     if (cut(/\s(?:the\s+)?day after tomorrow(?=[\s,.!?])/)) dayOffset = 2;
     else if (cut(/\s(?:tomorrow|tmrw|tmr)(?=[\s,.!?])/)) dayOffset = 1;
+    else if ((dm0 = cut(/\s(?:in|within)\s+(\d+)\s+days?(?=[\s,.!?])/))) dayOffset = parseInt(dm0[1], 10);
+    else if (cut(/\s(?:next week|the following week)(?=[\s,.!?])/)) { const wd0 = new Date(now).getDay(); dayOffset = ((8 - wd0) % 7) || 7; }
     let gp = null;
     if (cut(/\stonight(?=[\s,.!?])/)) gp = 'evening';
     const tp = cut(/\sthis (morning|afternoon|evening)(?=[\s,.!?])/);
@@ -190,6 +197,7 @@
     let period = gp;
     const pm = s.match(/\s(?:in the|during the)\s+(morning|afternoon|evening)(?=[\s,.!?])/);
     if (pm) period = period || pm[1];
+    if (!period && /\s(?:wake up|get up|breakfast)(?=[\s,.!?])/.test(s)) period = 'morning';
 
     const range = cut(new RegExp('\\s(?:from|between)\\s+' + TIME + '\\s*(?:to|until|till|til|and|-)\\s*' + TIME));
     const deadline = cut(new RegExp('\\s(?:no later than|until|till|til|by|before)\\s+(?:the\\s+)?' + TIME));

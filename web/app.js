@@ -47,12 +47,13 @@
     const d = new Date(t), h = d.getHours(), m = d.getMinutes();
     if (EN) {
       if (h === 12 && m === 0) return 'noon';
-      if (h === 23 && m === 59) return 'midnight';
+      if ((h === 23 && m === 59) || (h === 0 && m === 0)) return 'midnight';
       const h12 = h % 12 || 12, ap = h < 12 ? 'AM' : 'PM';
       return m === 0 ? h12 + ' ' + ap : h12 + ':' + pad(m) + ' ' + ap;
     }
     if (h === 12 && m === 0) return 'meio-dia';
-    if (h === 23 && m === 59) return 'meia-noite';
+    if ((h === 23 && m === 59) || (h === 0 && m === 0)) return 'meia-noite';
+    if (h === 0) return 'meia-noite e ' + (m === 30 ? 'meia' : m);
     if (m === 0) return h + (h === 1 ? ' hora' : ' horas');
     if (m === 30) return h + ' e meia';
     return h + ' e ' + m;
@@ -484,19 +485,21 @@
       ? ['Okay, ' + momName() + '.', 'Of course, honey.', 'Leave it to me, ' + momName() + '.']
       : ['Está bem, ' + momName() + '.', 'Claro, coração.', 'Deixa comigo, ' + momName() + '.']));
   }
+  // «lembro-te de: ligar à mãe» (verbo) mas «lembro-te: dentista» (nome)
+  const deTask = (task) => (/^(?:n[ãa]o\s+)?[a-záéíóúâêôãõç]*(?:ar|er|ir|or|ôr|pôr)(?:-[a-z]+)?(?:\s|$)/i.test(task) ? ' de: ' : ': ') + task;
   function rawConfirmation0(r) {
     const task = lowerFirst(r.text);
     if (r.recur && r.recur.every) {
       const a = sayTime(hmToday(r.recur.h, r.recur.m)), b = sayTime(hmToday(r.recur.until.h, r.recur.until.m));
       return EN ? 'Okay. ' + cap(recurLabel(r.recur)) + ', ' + sayInterval(r.recur.every) + ' from ' + a + ' to ' + b + ", I'll remind you: " + task + '.'
-                : 'Combinado. ' + cap(recurLabel(r.recur)) + ', ' + sayInterval(r.recur.every) + ', das ' + a + ' às ' + b + ', lembro-te de: ' + task + '.';
+                : 'Combinado. ' + cap(recurLabel(r.recur)) + ', ' + sayInterval(r.recur.every) + ', das ' + a + ' às ' + b + ', lembro-te' + deTask(task) + '.';
     }
     if (r.recur) return EN
       ? 'Okay. ' + cap(recurLabel(r.recur)) + ' at ' + sayTime(r.firstAt) + " I'll remind you: " + task + '.'
-      : 'Combinado. ' + cap(recurLabel(r.recur)) + ', às ' + sayTime(r.firstAt) + ', lembro-te de: ' + task + '.';
+      : 'Combinado. ' + cap(recurLabel(r.recur)) + ', às ' + sayTime(r.firstAt) + ', lembro-te' + deTask(task) + '.';
     const day = dayWord(r.once ? r.firstAt : r.firstAt);
     if (EN) {
-      if (r.once) return "Okay. I'll remind you " + (day ? day : '') + 'at ' + sayTime(r.firstAt) + ': ' + task + '.';
+      if (r.once) return "Okay. I'll remind you " + (day ? (/^(?:tomorrow|yesterday)/.test(day) ? day : 'on ' + day) : '') + 'at ' + sayTime(r.firstAt) + ': ' + task + '.';
       let e = r.say ? "Okay. I'll say " + withName(r.say) + ', ' + sayInterval(r.interval) : "Okay. I'll remind you " + sayInterval(r.interval) + ': ' + task;
       if (r.hasDeadline) e += ', until ' + sayTime(r.end);
       else if (r.forMs) e += ', for ' + sayDuration(r.forMs);
@@ -504,7 +507,7 @@
       else e += '. Starting in ' + sayDuration(r.firstAt - Date.now()) + '.';
       return e;
     }
-    if (r.once) return 'Combinado. ' + cap(day + 'às ') + sayTime(r.firstAt) + ' lembro-te de: ' + task + '.';
+    if (r.once) return 'Combinado. ' + cap(day + 'às ') + sayTime(r.firstAt) + ' lembro-te' + deTask(task) + '.';
     let s = r.say
       ? 'Combinado. Vou dizer ' + withName(r.say) + ', ' + sayInterval(r.interval)
       : 'Combinado. Vou lembrar-te ' + sayInterval(r.interval) + ': ' + task;
@@ -1118,7 +1121,7 @@
   }
   function sayItems(items, withDay) {
     const parts = items.slice(0, 6).map(x => softLower(x.text) + (withDay ? ', ' + (dayWord(x.at).trim() || L('hoje', 'today')) : '') + L(' às ', ' at ') + sayTime(x.at));
-    if (items.length > 6) parts.push(L('e mais ' + (items.length - 6), 'and ' + (items.length - 6) + ' more'));
+    if (items.length > 6) parts.push(L('mais ' + (items.length - 6), (items.length - 6) + ' more'));
     return parts.length < 2 ? parts.join('') : parts.slice(0, -1).join(', ') + L(' e ', ' and ') + parts[parts.length - 1];
   }
   async function readDay(win) {

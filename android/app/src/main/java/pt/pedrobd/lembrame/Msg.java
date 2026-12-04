@@ -199,13 +199,14 @@ final class Msg {
         int h = c.get(Calendar.HOUR_OF_DAY), m = c.get(Calendar.MINUTE);
         if (en) {
             if (h == 12 && m == 0) return "noon";
-            if (h == 23 && m == 59) return "midnight";
+            if ((h == 23 && m == 59) || (h == 0 && m == 0)) return "midnight";
             int h12 = h % 12 == 0 ? 12 : h % 12;
             String ap = h < 12 ? "AM" : "PM";
             return m == 0 ? h12 + " " + ap : String.format(java.util.Locale.ROOT, "%d:%02d %s", h12, m, ap);
         }
         if (h == 12 && m == 0) return "meio-dia";
-        if (h == 23 && m == 59) return "meia-noite";
+        if ((h == 23 && m == 59) || (h == 0 && m == 0)) return "meia-noite";
+        if (h == 0) return "meia-noite e " + (m == 30 ? "meia" : String.valueOf(m));
         if (m == 0) return h + (h == 1 ? " hora" : " horas");
         if (m == 30) return h + " e meia";
         return h + " e " + m;
