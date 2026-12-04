@@ -38,6 +38,9 @@
       .replace(/(\d)\s*m(?=[\s,.!?])/g, '$1 minutes').replace(/(\d)\s*mins?(?=[\s,.!?])/g, '$1 minutes');
     s = s.replace(/\b(?:noon|midday)\b/g, '12:00').replace(/\bmidnight\b/g, '23:59');
     s = s.replace(/(\sat\s+\d{1,2})\s+(\d{2})(?=[\s,.!?])/g, '$1:$2'); // "at 12 30"
+    // time said without "at" (dictation sometimes drops it): "go to Lidl 6pm", "6:30 call mom"
+    const KEEP = /^(?:at|by|until|till|from|to|and|between|every|in|for|after|before|around|about)$/;
+    s = s.replace(/(\S*)\s(\d{1,2})(:\d{2}(?:am|pm)?|am|pm)(?=[\s,.!?])/g, (m, prev, h, rest) => (KEEP.test(prev) || +h > 23 ? m : prev + ' at ' + h + rest));
     s = s.replace(/\bhourly\b/g, 'every 60 minutes').replace(/\bevery other hour\b/g, 'every 120 minutes')
       .replace(/\b(?:a\s+)?half(?:\s+an)?\s+hour\b/g, '30 minutes').replace(/\b(?:a\s+)?quarter(?:\s+of)?(?:\s+an)?\s+hour\b/g, '15 minutes')
       .replace(/\bhalf a minute\b/g, '30 seconds')

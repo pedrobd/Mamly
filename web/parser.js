@@ -40,6 +40,10 @@
     s = s.replace(/\s(?:ao|o)\s+meio[- ]dia/g, ' às 12h').replace(/\s(?:à|a)\s+meia[- ]noite/g, ' às 23h59');
     s = s.replace(/meio[- ]dia/g, '12h').replace(/meia[- ]noite/g, '23h59');
     s = s.replace(/(\s(?:[àa]s|pelas?)\s+\d{1,2})\s+(\d{2})(?=[\s,.!?])/g, '$1:$2'); // «às 12 30»
+    // hora dita sem «às» (o ditado às vezes come-o): «ir ao Lidl 6:00 da tarde», «18:30 ir ao Lidl», «ir ao Lidl 6 da tarde»
+    const KEEP = /^(?:[àa]s|pelas?|das?|at[ée]|de|e|a|para|entre|em|cada|depois|antes|ao|durante|dentro|menos|mais)$/;
+    s = s.replace(/(\S*)\s(\d{1,2})(:\d{2}|h(?:\d{2})?)(?=[\s,.!?])/g, (m, prev, h, rest) => (KEEP.test(prev) || +h > 23 ? m : prev + ' às ' + h + rest));
+    s = s.replace(/(\S*)\s(\d{1,2})(?=\s+(?:da|de)\s+(?:tarde|manhã|noite|madrugada)\b)/g, (m, prev, h) => (KEEP.test(prev) || +h > 12 ? m : prev + ' às ' + h));
     s = s.replace(/de meia em meia hora/g, 'a cada 30 minutos')
       .replace(/de quarto em quarto de hora/g, 'a cada 15 minutos')
       .replace(/de hora (?:a|em) hora|todas as horas|hora a hora/g, 'a cada 60 minutos')
