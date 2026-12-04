@@ -39,6 +39,13 @@
     s = s.replace(/(\d)\s*m(?=[\s,.!?])/g, '$1 minutos').replace(/(\d)\s*mins?(?=[\s,.!?])/g, '$1 minutos');
     s = s.replace(/\s(?:ao|o)\s+meio[- ]dia/g, ' às 12h').replace(/\s(?:à|a)\s+meia[- ]noite/g, ' às 23h59');
     s = s.replace(/meio[- ]dia/g, '12h').replace(/meia[- ]noite/g, '23h59');
+    // refeições: «até à hora de almoço» = até às 13h; «ao jantar» = às 20h
+    const MEAL = { 'pequeno-almoço': '8h', 'pequeno almoço': '8h', 'almoço': '13h', 'lanche': '16h30', 'jantar': '20h' };
+    const MEALRE = '(pequeno[- ]almoço|almoço|almoco|lanche|jantar)';
+    const meal = (w) => MEAL[w.replace('almoco', 'almoço')] || '13h';
+    s = s.replace(new RegExp('\\s(?:at[ée]|antes d[oa])\\s+(?:(?:[àa]|ao)\\s+)?(?:hora d[eo]\\s+|horas d[eo]\\s+)?(?:o\\s+)?' + MEALRE + '(?=[\\s,.!?])', 'g'), (m, w) => ' até às ' + meal(w));
+    s = s.replace(new RegExp('\\s(?:[àa]|na)\\s+hora\\s+d[eo]\\s+' + MEALRE + '(?=[\\s,.!?])', 'g'), (m, w) => ' às ' + meal(w));
+    s = s.replace(new RegExp('\\s(?:ao|depois do)\\s+' + MEALRE + '(?=[\\s,.!?])', 'g'), (m, w) => (/depois/.test(m) ? ' ' + m.trim() : ' às ' + meal(w)));
     s = s.replace(/(\s(?:[àa]s|pelas?)\s+\d{1,2})\s+(\d{2})(?=[\s,.!?])/g, '$1:$2'); // «às 12 30»
     // hora dita sem «às» (o ditado às vezes come-o): «ir ao Lidl 6:00 da tarde», «18:30 ir ao Lidl», «ir ao Lidl 6 da tarde»
     const KEEP = /^(?:[àa]s|pelas?|das?|at[ée]|de|e|a|para|entre|em|cada|depois|antes|ao|durante|dentro|menos|mais)$/;

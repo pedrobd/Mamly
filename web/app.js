@@ -945,12 +945,15 @@
   const NO_TIME_RE = /^(?:tanto faz|n[ãa]o sei|qualquer (?:hora|altura)|quando quiseres|whatever|any ?time|i don'?t know|don'?t know|doesn'?t matter|não interessa)/;
   async function askTime(r, text, p) {
     const tomorrow = r.firstAt - Date.now() > 12 * 3600e3;
+    // o dia certo: «amanhã», «na segunda-feira, dia 7» (antes dizia sempre «amanhã»)
+    const dw = dayWord(r.firstAt).trim();
+    const onDay = !dw ? '' : /^amanh|^tomorrow/.test(dw) ? dw : EN ? 'on ' + dw : (/^(s[áa]bado|domingo)/.test(dw) ? 'no ' : 'na ') + dw;
     // pergunta com exemplos, para se perceber que é para dizer uma hora
     const task = softLower(r.text);
     const ex = tomorrow ? L(' Diz, por exemplo, «às 10» ou «às 3 da tarde».', ' Say, for example, “at 10” or “at 3 pm”.')
                         : L(' Diz, por exemplo, «às 5 da tarde» ou «daqui a meia hora».', ' Say, for example, “at 5 pm” or “in half an hour”.');
     await speak((settings.momMode ? L('Está bem, ' + momName() + ': ', 'Okay, ' + momName() + ': ') : L('Combinado: ', 'Okay: ')) + task + '. '
-      + (tomorrow ? L('A que horas queres que te lembre amanhã?', 'What time tomorrow should I remind you?') : L('A que horas queres que te lembre?', 'What time should I remind you?')) + ex);
+      + (tomorrow && onDay ? L('A que horas queres que te lembre ' + onDay + '?', 'What time ' + onDay + ' should I remind you?') : L('A que horas queres que te lembre?', 'What time should I remind you?')) + ex);
     if (!reminders.includes(r)) return;
     let ans = '';
     micBusy = true;
@@ -968,6 +971,7 @@
       await speak(msg);
     };
     if (!ans || NO_TIME_RE.test(ans.toLowerCase().trim())) {
+      if (tomorrow) return keep(L('Está bem, lembro-te ' + (onDay || '') + ' às ' + sayTime(r.firstAt) + '.', "Okay, I'll remind you " + onDay + ' at ' + sayTime(r.firstAt) + '.'));
       return keep(L('Está bem, lembro-te daqui a uma hora.', "Okay, I'll remind you in an hour."));
     }
     $('transcript').textContent = '“' + ans + '”';
@@ -975,7 +979,8 @@
     // junta a resposta ao que tinha dito: «ir ao supermercado» + «às 6» = «ir ao supermercado às 6»
     const q = (EN && window.LembreteParserEN ? LembreteParserEN : LembreteParser).parse(text + ' ' + ans, { defaultInterval: 60 });
     if (q.noTime || !reminders.includes(r)) {
-      return keep(L('Não percebi a hora. Fica para daqui a uma hora, e podes mudar em editar.', "I didn't catch the time. I'll remind you in an hour; you can change it in edit."));
+      return keep(tomorrow ? L('Não percebi a hora. Fica ' + onDay + ' às ' + sayTime(r.firstAt) + ', e podes mudar em editar.', "I didn't catch the time. It's " + onDay + ' at ' + sayTime(r.firstAt) + '; you can change it in edit.')
+        : L('Não percebi a hora. Fica para daqui a uma hora, e podes mudar em editar.', "I didn't catch the time. I'll remind you in an hour; you can change it in edit."));
     }
     Object.assign(r, { text: q.task || r.text, interval: q.interval, firstAt: q.firstAt, end: q.end, once: q.once, hasDeadline: q.hasDeadline,
       forMs: q.forMs || null, recur: q.recur || null, said: text + ' · ' + ans, lastAt: 0 });
