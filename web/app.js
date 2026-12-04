@@ -191,10 +191,22 @@
   // «De segunda a sexta · De hora a hora, das 09:00 às 17:00» / «Todos os dias · 09:00»
   const recurDesc = (rc) => cap(recurLabel(rc)) + ' · ' + (rc.every ? shortInterval(rc.every) + L(', das ', ', ') + recurTime(rc) + L(' às ', '–') + recurUntil(rc) : recurTime(rc));
   // «Todos os dias», «De segunda a sexta», «Às segundas e quintas», «Dia 5 de cada mês»
+  const MONTHS_PT = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  const MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   function recurLabel(rc, spoken) {
     const and = (a) => a.length < 2 ? a[0] : a.slice(0, -1).join(', ') + L(' e ', ' and ') + a[a.length - 1];
     if (rc.kind === 'daily') return L('todos os dias', 'every day');
-    if (rc.kind === 'monthly') return L('no dia ' + rc.dom + ' de cada mês', 'on day ' + rc.dom + ' of every month');
+    if (rc.kind === 'monthly') return rc.dom >= 31 ? L('no último dia de cada mês', 'on the last day of every month') : L('no dia ' + rc.dom + ' de cada mês', 'on the ' + rc.dom + ([, 'st', 'nd', 'rd'][rc.dom % 10 * (rc.dom < 4 || rc.dom > 20 ? 1 : 0)] || 'th') + ' of every month');
+    if (rc.kind === 'yearly') return L('todos os anos a ' + rc.dom + ' de ' + MONTHS_PT[rc.mo], 'every year on ' + MONTHS_EN[rc.mo] + ' ' + rc.dom);
+    if (rc.kind === 'ndays') {
+      const n = rc.n;
+      if (n === 1) return L('todos os dias', 'every day');
+      if (n === 2) return L('dia sim, dia não', 'every other day');
+      if (n === 7) return L('uma vez por semana', 'once a week');
+      if (n === 14) return L('de 2 em 2 semanas', 'every 2 weeks');
+      if (n % 7 === 0) return L('de ' + n / 7 + ' em ' + n / 7 + ' semanas', 'every ' + n / 7 + ' weeks');
+      return L('de ' + n + ' em ' + n + ' dias', 'every ' + n + ' days');
+    }
     const d = rc.days.join();
     if (d === '1,2,3,4,5') return L('de segunda a sexta', 'on weekdays');
     if (d === '0,6') return L('aos fins de semana', 'on weekends');
@@ -919,7 +931,7 @@
         const left = ev.at - Date.now();
         const when = (dayWord(ev.at) || '') + L('às ', 'at ') + sayTime(ev.at);
         return speak(left <= 60e3 ? L('É agora: ', "It's now: ") + softLower(r.text) + '.'
-          : cap(softLower(r.text)) + L(': ', ': ') + when + L('. Faltam ', '. ') + sayDuration(left) + L('.', ' to go.'));
+          : cap(softLower(r.text)) + L(': ', ': ') + when + (left >= 36 * 3600e3 ? L('. Faltam ' + Math.round(left / 864e5) + ' dias.', '. ' + Math.round(left / 864e5) + ' days to go.') : L('. Faltam ', '. ') + sayDuration(left) + L('.', ' to go.')));
       }
       if (!r) return speak(L('Não encontrei esse lembrete.', "I couldn't find that reminder."));
     }
@@ -1462,7 +1474,7 @@
     $('eTask').value = r.text;
     $('eInterval').querySelectorAll('option[data-recur]').forEach(o => o.remove());
     setDays([1, 2, 3, 4, 5]);
-    if (r.recur && r.recur.kind !== 'monthly') {
+    if (r.recur && (r.recur.kind === 'daily' || r.recur.kind === 'weekly')) {
       // todos os dias / dias da semana: escolhe-se nos botões
       $('eInterval').value = 'days';
       setDays(r.recur.kind === 'daily' ? [0, 1, 2, 3, 4, 5, 6] : r.recur.days);
@@ -1808,7 +1820,7 @@
     $('eInterval').querySelectorAll('option[value="recur"]').forEach(o => o.remove());
     if (q.recur) {
       pendingRecur = q.recur;
-      if (q.recur.kind === 'monthly') {
+      if (q.recur.kind !== 'daily' && q.recur.kind !== 'weekly') {
         const o = document.createElement('option'); o.value = 'recur'; o.dataset.recur = '1'; o.textContent = cap(recurLabel(q.recur));
         $('eInterval').appendChild(o); $('eInterval').value = 'recur';
       } else {
@@ -2402,10 +2414,12 @@
     return v;
   }
   function validRecur0(rc) {
-    if (!rc || typeof rc !== 'object' || !['daily', 'weekly', 'monthly'].includes(rc.kind)) return null;
+    if (!rc || typeof rc !== 'object' || !['daily', 'weekly', 'monthly', 'yearly', 'ndays'].includes(rc.kind)) return null;
     const h = Math.min(23, Math.max(0, rc.h | 0)), m = Math.min(59, Math.max(0, rc.m | 0));
     if (rc.kind === 'weekly') { const days = (Array.isArray(rc.days) ? rc.days : []).map(x => x | 0).filter(x => x >= 0 && x <= 6); return days.length ? { kind: 'weekly', days, h, m } : null; }
     if (rc.kind === 'monthly') return { kind: 'monthly', dom: Math.min(31, Math.max(1, rc.dom | 0)), h, m };
+    if (rc.kind === 'yearly') return { kind: 'yearly', dom: Math.min(31, Math.max(1, rc.dom | 0)), mo: Math.min(11, Math.max(0, rc.mo | 0)), h, m };
+    if (rc.kind === 'ndays') { const start = +rc.start; return start > 0 ? { kind: 'ndays', n: Math.min(365, Math.max(1, rc.n | 0)), start, h, m } : null; }
     return { kind: 'daily', h, m };
   }
   function decodeShare(str) {

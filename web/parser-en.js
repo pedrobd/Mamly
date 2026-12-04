@@ -37,6 +37,11 @@
     s = s.replace(/\sin\s+(?:about|around|roughly|approximately|like|some)\s+(?=\d)/g, ' in ')
       .replace(/(\d)\s*m(?=[\s,.!?])/g, '$1 minutes').replace(/(\d)\s*mins?(?=[\s,.!?])/g, '$1 minutes');
     s = s.replace(/\b(?:noon|midday)\b/g, '12:00').replace(/\bmidnight\b/g, '23:59');
+    // "after lunch" with no other time = at that time; "in a bit"; "early" = 8am
+    const hasTime = /\d|\s(?:at|around)\s+(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|half|quarter|twenty|ten)\b/.test(s);
+    if (!hasTime) s = s.replace(/\s(?:right\s+)?after (breakfast|lunch|dinner|supper)(?=[\s,.!?])/, (m, w) => ' at ' + ({ breakfast: '9am', lunch: '2pm', dinner: '9pm', supper: '9pm' })[w]);
+    s = s.replace(/\s(?:in a (?:little )?(?:bit|while|sec|second|moment|minute)|shortly|in a few minutes?)(?=[\s,.!?])/g, (m) => ' in ' + (/while/.test(m) ? 30 : /sec|moment|minute\b/.test(m) && !/few/.test(m) ? 5 : 15) + ' minutes');
+    s = s.replace(/\s(?:really\s+|very\s+|nice and\s+)?early(?: in the morning)?(?=[\s,.!?])/g, hasTime ? ' ' : ' at 8am ');
     s = s.replace(/(\sat\s+\d{1,2})\s+(\d{2})(?=[\s,.!?])/g, '$1:$2'); // "at 12 30"
     // time said without "at" (dictation sometimes drops it): "go to Lidl 6pm", "6:30 call mom"
     const KEEP = /^(?:at|by|until|till|from|to|and|between|every|in|for|after|before|around|about)$/;
@@ -90,7 +95,9 @@
       if (t.getTime() <= from) continue;
       const last = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate();
       const ok = rc.kind === 'daily' || (rc.kind === 'weekly' && rc.days.indexOf(t.getDay()) >= 0)
-        || (rc.kind === 'monthly' && t.getDate() === Math.min(rc.dom, last));
+        || (rc.kind === 'monthly' && t.getDate() === Math.min(rc.dom, last))
+        || (rc.kind === 'yearly' && t.getMonth() === rc.mo && t.getDate() === Math.min(rc.dom, last))
+        || (rc.kind === 'ndays' && (() => { const k = Math.round((new Date(t.getFullYear(), t.getMonth(), t.getDate()) - rc.start) / 864e5); return k >= 0 && k % rc.n === 0; })());
       if (ok) out.push(t.getTime());
     }
     return out;
@@ -132,6 +139,7 @@
 
     // repeating by days: "every day", "on weekdays", "every monday and thursday", "on weekends", "on the 5th of every month"
     let recur = null, recurPeriod = null, rm;
+    const wkly = cut(/\s(?:every week|each week|weekly|once a week)(?=[\s,.!?])/);
     if (cut(/\s(?:every ?day|daily|each day)\s+(?:except|but not|apart from|other than)\s+(?:on |at |the )?weekends?(?=[\s,.!?])/)) {
       recur = { kind: 'weekly', days: [1, 2, 3, 4, 5] };
     } else if ((rm = cut(/\s(?:every ?day|daily|each day|every (morning|afternoon|evening|night))(?=[\s,.!?])/))) {
@@ -141,14 +149,33 @@
     } else if (cut(/\s(?:on |every |at )?(?:the )?weekends?(?=[\s,.!?])/)) {
       recur = { kind: 'weekly', days: [0, 6] };
     } else if ((rm = s.match(new RegExp('\\s(?:every|on|each)\\s+' + DOWRE_EN + '(?:\\s*(?:,|and)\\s*' + DOWRE_EN + ')*(?=[\\s,.!?])')))
-               && (/^\s*(?:every|each)/.test(rm[0]) || /s(?=$|\s*(?:,|and))/.test(rm[0].trim().split(/\s+/)[1] || ''))) {
+               && (wkly || /^\s*(?:every|each)/.test(rm[0]) || /s(?=$|\s*(?:,|and))/.test(rm[0].trim().split(/\s+/)[1] || ''))) {
       s = s.replace(rm[0], ' ');
       const days = (rm[0].match(new RegExp(DOWRE_EN, 'g')) || []).map(dowOfEn).filter(d => d != null);
       recur = { kind: 'weekly', days: days.filter((d, i) => days.indexOf(d) === i).sort() };
     } else if ((rm = cut(/\s(?:on )?(?:the )?(\d{1,2})(?:st|nd|rd|th)? (?:of )?(?:every|each) month(?=[\s,.!?])/)
              || cut(/\s(?:every month|each month|monthly) on the (\d{1,2})(?:st|nd|rd|th)?(?=[\s,.!?])/))) {
       recur = { kind: 'monthly', dom: Math.max(1, Math.min(31, parseInt(rm[1], 10))) };
+    } else if ((rm = cut(/\s(?:on )?(?:the )?(first|1st|last) day of (?:every|each|the) month(?=[\s,.!?])/))) {
+      recur = { kind: 'monthly', dom: rm[1] === 'last' ? 31 : 1 };
+    } else if (cut(/\s(?:every month|each month|monthly|once a month)(?=[\s,.!?])/)) {
+      recur = { kind: 'monthly', dom: new Date(now).getDate() };
+    } else if ((rm = cut(/\s(?:every other day|every (\d+) (days|weeks)|every other week|fortnightly|biweekly)(?=[\s,.!?])/))) {
+      const n = rm[1] ? +rm[1] * (rm[2] === 'weeks' ? 7 : 1) : /day/.test(rm[0]) ? 2 : 14;
+      recur = { kind: 'ndays', n: Math.max(1, Math.min(365, n)) };
+    } else if (wkly) {
+      recur = { kind: 'ndays', n: 7 };
+    } else if (/\s(?:every year|each year|yearly|annually|once a year)(?=[\s,.!?])/.test(s)) {
+      const MON = '(january|february|march|april|may|june|july|august|september|october|november|december)';
+      const mi = (w) => ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'].indexOf(w.slice(0, 3));
+      cut(/\s(?:every year|each year|yearly|annually|once a year)(?=[\s,.!?])/);
+      let ym = cut(new RegExp('\\s(?:on )?(?:the )?(\\d{1,2})(?:st|nd|rd|th)? (?:of )?' + MON + '(?=[\\s,.!?])'));
+      if (ym) recur = { kind: 'yearly', dom: +ym[1], mo: mi(ym[2]) };
+      else if ((ym = cut(new RegExp('\\s(?:on )?' + MON + ' (?:the )?(\\d{1,2})(?:st|nd|rd|th)?(?=[\\s,.!?])')))) recur = { kind: 'yearly', dom: +ym[2], mo: mi(ym[1]) };
+      else { const d = new Date(now); recur = { kind: 'yearly', dom: d.getDate(), mo: d.getMonth() }; }
+      recur.dom = Math.max(1, Math.min(31, recur.dom));
     }
+    if (wkly && recur && recur.kind === 'daily') recur = { kind: 'ndays', n: 7 };
     // "every day … except Saturday and Sunday": take those days out
     if (recur && (recur.kind === 'daily' || recur.kind === 'weekly')) {
       const ART = '(?:(?:on|the|on the)\\s+)?', ITEM = '(?:' + DOWRE_EN + '|weekends?)';
@@ -212,6 +239,11 @@
       const tm = at ? timeFrom(at, per || 'morning') : startM ? timeFrom(startM, per || 'morning') : null;
       recur.h = tm ? tm.h : per ? PERIOD[per][0] + (per === 'afternoon' ? 1 : per === 'evening' ? 2 : 0) : 9;
       recur.m = tm ? tm.m : 0;
+      if (recur.kind === 'ndays') {
+        const d0 = new Date(now); d0.setHours(recur.h, recur.m, 0, 0);
+        if (d0.getTime() <= now) d0.setDate(d0.getDate() + 1);
+        recur.start = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate()).getTime();
+      }
       if (interval) {
         // «de hora a hora, de segunda a sexta, das 9h às 17h»: repete nesses dias, dentro dessa janela
         recur.every = interval;
@@ -307,13 +339,17 @@
     let t = ' ' + s.replace(/\s+/g, ' ').trim() + ' ';
     t = t.replace(/\s(?:please|pls|plz)(?=[\s,.!?])/g, ' ').replace(/^[\s,.;:!?]+/, ' ');
     const lead = [
-      /^\s*(?:ok(?:ay)?|hey|hi|so|um|uh|well)[,!]?\s+/,
+      /^\s*(?:ok(?:ay)?|hey|hi|so|um|uh|well|oh|ah|and)[,!]?\s+/,
+      /^\s*(?:can you\s+|could you\s+)?(?:remind|tell|alert|ping|nudge)\s+me\s+(?:about|of)\s+(?:the|my)\s+/,
+      /^\s*(?:don't|do not)\s+forget\s+to\s+(?:remind|tell)\s+me\s*(?:to|that|about|of)?\s+/,
+      /^\s*(?:don't|do not)\s+forget\s+(?:to\s+)?/,
       /^\s*(?:can you\s+|could you\s+)?(?:remind|tell|alert|ping|nudge)\s+me\s*(?:to|that|about|of)?\s+/,
       /^\s*(?:don't|do not)\s+let\s+me\s+forget\s*(?:to|that|about)?\s+/,
       /^\s*(?:i\s+)?(?:can't|cannot|mustn't|must not|shouldn't)\s+forget\s*(?:to|that|about)?\s+/,
       /^\s*(?:i\s+)?(?:need|have|got|must|should|want)\s+(?:to\s+)?/,
       /^\s*(?:to|that|about|and)\s+/,
     ];
+    t = t.replace(/\s(?:remind|tell)\s+me\s+(?:to\s+|about\s+(?:the\s+|my\s+)?|of\s+)?(?=\S)/, ' ');
     for (let i = 0; i < 4; i++) lead.forEach(re => { t = t.replace(re, ' '); });
     t = t.replace(/[,\s]+(?:and\s+)?(?:remind me|okay|ok)(?:\s+(?:of it|about it))?\s*$/, ' ');
     t = t.replace(/\s+,/g, ',').replace(/,+/g, ',').replace(/\s+/g, ' ').trim();

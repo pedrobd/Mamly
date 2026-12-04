@@ -47,6 +47,14 @@
     const meal = (w) => MEAL[w.replace('almoco', 'almoço')] || '13h';
     s = s.replace(new RegExp('\\s(?:at[ée]|antes d[oa])\\s+(?:(?:[àa]|ao)\\s+)?(?:hora d[eo]\\s+|horas d[eo]\\s+)?(?:o\\s+)?' + MEALRE + '(?=[\\s,.!?])', 'g'), (m, w) => ' até às ' + meal(w));
     s = s.replace(new RegExp('\\s(?:[àa]|na)\\s+hora\\s+d[eo]\\s+' + MEALRE + '(?=[\\s,.!?])', 'g'), (m, w) => ' às ' + meal(w));
+    // «depois do almoço» sem outra hora na frase = a essa hora
+    const AFTER = { 'pequeno-almoço': '9h', 'pequeno almoço': '9h', 'almoço': '14h', 'lanche': '17h', 'jantar': '21h' };
+    const hasTime = new RegExp('\\d|\\s(?:[àa]s|pelas?)\\s+(?:' + ALLNUM + ')(?=[\\s,.!?])').test(s);
+    if (!hasTime) s = s.replace(new RegExp('\\s(?:logo\\s+)?depois do\\s+' + MEALRE + '(?=[\\s,.!?])'), (m, w) => ' às ' + (AFTER[w.replace('almoco', 'almoço')] || '14h'));
+    // «daqui a pouco», «daqui a bocado», «daqui a nada»
+    s = s.replace(/\s(?:daqui a|dentro de)\s+(?:um\s+)?(pouco|pouquinho|bocadinho|bocado|nada|nadinha)(?=[\s,.!?])/g, (m, w) => ' daqui a ' + (/^nada/.test(w) ? 5 : /^bocado$/.test(w) ? 30 : 15) + ' minutos');
+    // «amanhã bem cedo» = às 8 (se não disser outra hora)
+    s = s.replace(/(\s(?:de\s+manhã|amanhã))?\s(?:bem\s+|muito\s+)?cedo(?=[\s,.!?])/g, (m, pre) => (pre || '') + (hasTime ? ' ' : ' às 8 da manhã '));
     s = s.replace(new RegExp('\\s(?:ao|depois do)\\s+' + MEALRE + '(?=[\\s,.!?])', 'g'), (m, w) => (/depois/.test(m) ? ' ' + m.trim() : ' às ' + meal(w)));
     s = s.replace(/(\s(?:[àa]s|pelas?)\s+\d{1,2})\s+(\d{2})(?=[\s,.!?])/g, '$1:$2'); // «às 12 30»
     // hora dita sem «às» (o ditado às vezes come-o): «ir ao Lidl 6:00 da tarde», «18:30 ir ao Lidl», «ir ao Lidl 6 da tarde»
@@ -63,6 +71,14 @@
       .replace(/meia hora/g, '30 minutos')
       .replace(/e um quarto/g, 'e 15')
       .replace(/menos um quarto/g, 'menos 15');
+    // «vinte para as oito» = 7:40, «um quarto para as 3» = 2:45
+    s = s.replace(/(?:um )?quarto para (?=[àa]s? |a )/g, '15 para ');
+    s = s.replace(new RegExp('(\\s)(' + NUMPHRASE + ')(?=\\s+(?:minutos\\s+)?para\\s+(?:[àa]s?|a)\\s)', 'g'), (m, pre, num) => pre + phraseToDigits(num));
+    s = s.replace(new RegExp('(?:\\s(?:[àa]s|pelas?))?\\s(\\d{1,2})\\s+(?:minutos\\s+)?para\\s+(?:[àa]s?|a)\\s+(\\d{1,2}|' + NUMPHRASE + ')(?=[\\s,.!?])', 'g'), (m, n, h) => {
+      const H = /^\d+$/.test(h) ? +h : +phraseToDigits(h);
+      if (!(+n > 0 && +n < 60 && H >= 1 && H <= 24)) return m;
+      return ' às ' + (H === 1 ? 12 : H - 1) + ':' + String(60 - n).padStart(2, '0');
+    });
     // números por extenso só quando estão num contexto de horas/minutos
     s = s.replace(new RegExp('((?:[àa]s|pelas?|cada|daqui a|dentro de|em|de|dia|at[ée](?: [àa]s?| ao)?|das?|antes das?)\\s+)(' + NUMPHRASE + ')(?=[\\s,.!?])', 'g'),
       (m, pre, num) => pre + phraseToDigits(num));
@@ -95,7 +111,9 @@
   }
 
 
-  // Próximas horas de um lembrete que se repete por dias: { kind: 'daily'|'weekly'|'monthly', days, dom, h, m }
+  // Próximas horas de um lembrete que se repete por dias:
+  // { kind: 'daily'|'weekly'|'monthly'|'yearly'|'ndays', days, dom, mo, n, start, h, m }
+  // ndays = de N em N dias a contar de «start» (meia-noite do 1.º dia)
   function nextRecur(rc, from, count) {
     const out = [], n = count || 1;
     const base = new Date(from); base.setHours(rc.h, rc.m, 0, 0);
@@ -104,7 +122,9 @@
       if (t.getTime() <= from) continue;
       const last = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate();
       const ok = rc.kind === 'daily' || (rc.kind === 'weekly' && rc.days.indexOf(t.getDay()) >= 0)
-        || (rc.kind === 'monthly' && t.getDate() === Math.min(rc.dom, last));
+        || (rc.kind === 'monthly' && t.getDate() === Math.min(rc.dom, last))
+        || (rc.kind === 'yearly' && t.getMonth() === rc.mo && t.getDate() === Math.min(rc.dom, last))
+        || (rc.kind === 'ndays' && (() => { const k = Math.round((new Date(t.getFullYear(), t.getMonth(), t.getDate()) - rc.start) / 864e5); return k >= 0 && k % rc.n === 0; })());
       if (ok) out.push(t.getTime());
     }
     return out;
@@ -148,22 +168,40 @@
 
     // repetição por dias: «todos os dias», «de segunda a sexta», «às segundas e quintas», «aos fins de semana», «dia 5 de cada mês»
     let recur = null, recurPeriod = null, rm;
+    // «todas as semanas (ao domingo)», «uma vez por semana»
+    const wkly = cut(/\s(?:todas as semanas|toda a semana|semanalmente|cada semana|uma vez por semana)(?=[\s,.!?])/);
     if (cut(/\s(?:todos os dias|diariamente|cada dia)\s+(?:exceto|excepto|menos|tirando|sem|fora)\s+(?:ao |aos |o |os |no |nos |durante o )?(?:fim|fins) de semana(?=[\s,.!?])/)) {
       recur = { kind: 'weekly', days: [1, 2, 3, 4, 5] };
-    } else if ((rm = cut(/\s(?:todos os dias|diariamente|cada dia|todas as (manhãs|tardes|noites))(?=[\s,.!?])/))) {
+    } else if ((rm = cut(/\s(?:todos os dias(?! (?:úteis|uteis|de semana))|diariamente|cada dia|todas as (manhãs|tardes|noites))(?=[\s,.!?])/))) {
       recur = { kind: 'daily' }; if (rm[1]) recurPeriod = rm[1].slice(0, -1);
-    } else if (cut(/\s(?:de segunda a sexta(?:-feira)?|(?:nos |durante os |em )?dias (?:úteis|uteis|de semana)|durante a semana)(?=[\s,.!?])/)) {
+    } else if (cut(/\s(?:de segunda a sexta(?:-feira)?|(?:nos |durante os |em |todos os |aos )?dias (?:úteis|uteis|de semana)|durante a semana)(?=[\s,.!?])/)) {
       recur = { kind: 'weekly', days: [1, 2, 3, 4, 5] };
     } else if (cut(/\s(?:aos |ao |nos |no |todos os |durante o |durante os )?(?:fim|fins) de semana(?=[\s,.!?])/)) {
       recur = { kind: 'weekly', days: [0, 6] };
-    } else if ((rm = s.match(new RegExp('\\s(?:todas as|todos os|às|as|aos|cada|nas|nos)\\s+' + DOWRE_PT + '(?:\\s*(?:,|e)\\s*(?:às|as|aos|nas|nos|à|ao)?\\s*' + DOWRE_PT + ')*(?=[\\s,.!?])')))) {
+    } else if ((rm = s.match(new RegExp('\\s(?:todas as|todos os|às|as|aos|cada|nas|nos' + (wkly ? '|ao|à|no|na|o|a' : '') + ')\\s+' + DOWRE_PT + '(?:\\s*(?:,|e)\\s*(?:às|as|aos|nas|nos|à|ao)?\\s*' + DOWRE_PT + ')*(?=[\\s,.!?])')))) {
       s = s.replace(rm[0], ' ');
       const days = (rm[0].match(new RegExp(DOWRE_PT, 'g')) || []).map(dowOf).filter(d => d != null);
       recur = { kind: 'weekly', days: days.filter((d, i) => days.indexOf(d) === i).sort() };
     } else if ((rm = cut(/\s(?:no |ao |a )?dia (\d{1,2})(?: de cada mês| de todos os meses| todos os meses| de cada mes)(?=[\s,.!?])/)
              || cut(/\s(?:todos os meses|cada mês|cada mes|mensalmente)(?: no| ao| a)? dia (\d{1,2})(?=[\s,.!?])/))) {
       recur = { kind: 'monthly', dom: Math.max(1, Math.min(31, parseInt(rm[1], 10))) };
+    } else if ((rm = cut(/\s(?:no |ao |a )?(primeiro|1º|último|ultimo) dia (?:de cada|do|de todos os) m[eê]s(?:es)?(?=[\s,.!?])/))) {
+      recur = { kind: 'monthly', dom: /^(?:primeiro|1º)$/.test(rm[1]) ? 1 : 31 };
+    } else if (cut(/\s(?:todos os meses|cada mês|cada mes|mensalmente|uma vez por mês|uma vez por mes)(?=[\s,.!?])/)) {
+      recur = { kind: 'monthly', dom: new Date(now).getDate() };
+    } else if ((rm = cut(/\s(?:dia sim(?:,)? dia não|dia sim(?:,)? dia nao|(?:de|a cada|cada)\s+(\d+)\s+em\s+\1\s+(dias|semanas)|a cada (\d+) (dias|semanas)|(?:de|a cada|cada) (?:duas|2) semanas|semana sim(?:,)? semana n[ãa]o|quinzenalmente)(?=[\s,.!?])/))) {
+      const n = rm[1] ? +rm[1] * (/^s/.test(rm[2]) ? 7 : 1) : rm[3] ? +rm[3] * (/^s/.test(rm[4]) ? 7 : 1) : /dia sim/.test(rm[0]) ? 2 : 14;
+      recur = { kind: 'ndays', n: Math.max(1, Math.min(365, n)) };
+    } else if (wkly) {
+      recur = { kind: 'ndays', n: 7 };
+    } else if (/\s(?:todos os anos|anualmente|cada ano|uma vez por ano)(?=[\s,.!?])/.test(s)) {
+      const MES0 = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+      const ym = s.match(/\s(?:no |a |em |dia |no dia )?(\d{1,2})º? de (janeiro|fevereiro|março|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)(?=[\s,.!?])/);
+      cut(/\s(?:todos os anos|anualmente|cada ano|uma vez por ano)(?=[\s,.!?])/);
+      if (ym) { s = s.replace(ym[0], ' '); recur = { kind: 'yearly', dom: Math.max(1, Math.min(31, +ym[1])), mo: MES0.indexOf(ym[2] === 'marco' ? 'março' : ym[2]) }; }
+      else { const d = new Date(now); recur = { kind: 'yearly', dom: d.getDate(), mo: d.getMonth() }; }
     }
+    if (wkly && recur && recur.kind === 'daily') recur = { kind: 'ndays', n: 7 };
     // «todos os dias … menos ao sábado e ao domingo»: tira esses dias da repetição
     if (recur && (recur.kind === 'daily' || recur.kind === 'weekly')) {
       const ART = '(?:(?:ao|aos|à|às|o|os|a|as|no|nos|na|nas|durante o)\\s+)?', ITEM = '(?:' + DOWRE_PT + '|(?:fim|fins) de semana)';
@@ -189,6 +227,8 @@
       if (wd) { const d = dowOf(wd[1]); if (d != null) { const diff = (d - new Date(now).getDay() + 7) % 7; dayOffset = diff === 0 ? 7 : diff; } }
     }
 
+    // «entregar o IRS até dia 30, lembra-me dia 25»: o prazo fica no texto, o aviso é no dia 25
+    if ((s.match(/\sdia \d{1,2}(?=[\s,.!?])/g) || []).length > 1) s = s.replace(/(\sat[ée] (?:ao )?)dia (\d{1,2})(?=[\s,.!?])/, '$1DIA $2');
     // uma data: «no dia 30 de novembro», «a 5 de dezembro de 2027», «dia 30», «30/11»
     if (!recur && !dayOffset) {
       const MES = '(janeiro|fevereiro|março|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)';
@@ -240,6 +280,12 @@
       const tm = at ? timeFrom(at, per || 'manhã') : startM ? timeFrom(startM, per || 'manhã') : null;
       recur.h = tm ? tm.h : per ? PERIOD[per][0] + (per === 'tarde' ? 1 : per === 'noite' ? 2 : 0) : 9;
       recur.m = tm ? tm.m : 0;
+      if (recur.kind === 'ndays') {
+        // começa hoje, se a hora ainda não passou; senão amanhã
+        const d0 = new Date(now); d0.setHours(recur.h, recur.m, 0, 0);
+        if (d0.getTime() <= now) d0.setDate(d0.getDate() + 1);
+        recur.start = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate()).getTime();
+      }
       if (interval) {
         // «de hora a hora, de segunda a sexta, das 9h às 17h»: repete nesses dias, dentro dessa janela
         recur.every = interval;
@@ -335,12 +381,13 @@
   }
 
   function cleanTask(s) {
-    let t = ' ' + s.replace(/\s+/g, ' ').trim() + ' ';
+    let t = ' ' + s.replace(/\s+/g, ' ').replace(/\bDIA\b/g, 'dia').trim() + ' ';
     t = t.replace(/\s(?:por favor|se faz favor|sff)(?=[\s,.!?])/g, ' ').replace(/^[\s,.;:!?]+/, ' ');
     const lead = [
       /^\s*(?:diz|dizer|fala|avisa)[- ]?me\s+(?:para|de|que)\s+/,
-      /^\s*(?:ok|olá|ola|ei|hey|então|olha|ouve)[,!]?\s+/,
+      /^\s*(?:ok|olá|ola|ei|hey|então|olha|ouve|ah|eh|epá|pronto|bem|hum)[,!]?\s+/,
       /^\s*(?:re)?(?:lembra|lembrar|avisa|avisar|recorda|recordar)[- ]?(?:-?me|me)?\s*(?:de que|que|de|para|disto|disso)?\s+/,
+      /^\s*(?:re)?(?:lembra|recorda|avisa)[- ]?-?me\s+d[ao]s?\s+/,
       /^\s*(?:eu\s+)?(?:tenho|tens|preciso|precisas)\s+(?:de|que)\s+/,
       // «lembra-me que tenho aula de inglês» → «Aula de inglês»
       /^\s*(?:que\s+)?(?:eu\s+)?(?:tenho|tens)\s+(?!de\b|que\b)(?=\S)/,
@@ -351,6 +398,8 @@
       /^\s*me\s+(?=(?:re)?lembrar\b)/,
       /^\s*(?:n[ãa]o\s+te\s+esque[çc]as|n[ãa]o\s+te\s+podes\s+esquecer)\s+(?:de\s+)?(?:(?:me\s+)?(?:lembrar|avisar)\s+(?:de\s+|que\s+|para\s+)?)?/,
     ];
+    // «lembra-me» a meio da frase («depois do almoço lembra-me da reunião»)
+    t = t.replace(/\s(?:re)?(?:lembra|avisa)[- ]?me\s+(?:de\s+|que\s+|para\s+|d[ao]s?\s+)?/, ' ');
     for (let i = 0; i < 4; i++) lead.forEach(re => { t = t.replace(re, ' '); });
     t = t.replace(/[,\s]+(?:e\s+)?(?:re)?(?:lembra|avisa)[- ]?(?:-?me|me)(?:\s+(?:disso|disto))?\s*$/, ' ');
     t = t.replace(/\s+,/g, ',').replace(/,+/g, ',').replace(/\s+/g, ' ').trim();

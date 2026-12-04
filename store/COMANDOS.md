@@ -25,6 +25,11 @@ Carrega no microfone e fala como falarias com uma pessoa. Não há palavras mág
 | Sem fim de semana | «Todos os dias menos ao fim de semana às 7h correr» |
 | Dias escolhidos | «Às terças e quintas às 18h ginásio» |
 | Uma vez por mês | «Dia 5 de cada mês pagar a renda» |
+| Dia sim, dia não | «Dia sim, dia não regar as plantas» ⏳ |
+| De X em X dias/semanas | «De 15 em 15 dias mudar os lençóis» ⏳ |
+| Uma vez por semana | «Uma vez por semana ligar à avó» ⏳ |
+| Todos os anos | «Todos os anos a 12 de março aniversário da Ana» ⏳ |
+| Primeiro/último dia do mês | «No primeiro dia de cada mês pagar a luz» ⏳ |
 
 ## 📞 Ligar ⏳
 | Queres… | Diz |
