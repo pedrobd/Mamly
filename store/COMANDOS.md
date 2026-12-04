@@ -60,6 +60,8 @@ Carrega no microfone e fala como falarias com uma pessoa. Não há palavras mág
 | Amanhã | «O que tenho amanhã?» ⏳ |
 | Esta semana | «O que tenho esta semana?» ⏳ |
 | Um dia | «O que tenho na sexta?» ⏳ |
+| Se há algo | «Tenho alguma coisa amanhã?» ⏳ |
+| Quanto falta | «Quanto falta para o dentista?» ⏳ |
 
 ## 🤫 Sossego
 | Queres… | Diz |

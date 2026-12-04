@@ -510,6 +510,8 @@
       : 'Combinado. ' + cap(recurLabel(r.recur)) + ', às ' + sayTime(r.firstAt) + ', lembro-te' + deTask(task) + '.';
     const day = dayWord(r.once ? r.firstAt : r.firstAt);
     if (EN) {
+      if (r.once && r.say) return "Okay. " + cap((day ? (/^(?:tomorrow|yesterday)/.test(day) ? day : 'on ' + day) : '') + 'at ' + sayTime(r.firstAt)) + " I'll say: " + withName(r.say) + '.';
+      if (r.once && /^reminder$/i.test(r.text)) return "Okay. I'll remind you " + (day ? (/^(?:tomorrow|yesterday)/.test(day) ? day : 'on ' + day) : '') + 'at ' + sayTime(r.firstAt) + '.';
       if (r.once) return "Okay. I'll remind you " + (day ? (/^(?:tomorrow|yesterday)/.test(day) ? day : 'on ' + day) : '') + 'at ' + sayTime(r.firstAt) + ': ' + task + '.';
       let e = r.say ? "Okay. I'll say " + withName(r.say) + ', ' + sayInterval(r.interval) : "Okay. I'll remind you " + sayInterval(r.interval) + ': ' + task;
       if (r.hasDeadline) e += ', until ' + sayTime(r.end);
@@ -518,6 +520,8 @@
       else e += '. Starting in ' + sayDuration(r.firstAt - Date.now()) + '.';
       return e;
     }
+    if (r.once && r.say) return 'Combinado. ' + cap(day + 'às ') + sayTime(r.firstAt) + ' digo: ' + withName(r.say) + '.';
+    if (r.once && /^lembrete$/i.test(r.text)) return 'Combinado. ' + cap(day + 'às ') + sayTime(r.firstAt) + ' aviso-te.';
     if (r.once) return 'Combinado. ' + cap(day + 'às ') + sayTime(r.firstAt) + ' lembro-te' + deTask(task) + '.';
     let s = r.say
       ? 'Combinado. Vou dizer ' + withName(r.say) + ', ' + sayInterval(r.interval)
@@ -898,6 +902,23 @@
     if (!text) return;
     const t = text.toLowerCase();
 
+    // «quanto tempo falta para o dentista?»
+    const howLong = t.match(/^quanto (?:tempo )?(?:é que )?falta (?:para|pra|pro|prá) (?:o |a |os |as |ao |à )?(.+?)\??$/) || t.match(/^how (?:long|much time) (?:is (?:it|there) )?(?:until|till|before|to) (?:the |my )?(.+?)\??$/);
+    if (howLong) {
+      const r = findByWords(howLong[1]);
+      const ev = r && (r.cal ? { at: r.cal.begin } : nextEvent(r));
+      if (r && ev) {
+        const left = ev.at - Date.now();
+        const when = (dayWord(ev.at) || '') + L('às ', 'at ') + sayTime(ev.at);
+        return speak(left <= 60e3 ? L('É agora: ', "It's now: ") + softLower(r.text) + '.'
+          : cap(softLower(r.text)) + L(': ', ': ') + when + L('. Faltam ', '. ') + sayDuration(left) + L('.', ' to go.'));
+      }
+      if (!r) return speak(L('Não encontrei esse lembrete.', "I couldn't find that reminder."));
+    }
+    // «tenho alguma coisa amanhã?», «há alguma coisa hoje?»
+    if (/^(?:eu\s+)?(?:tenho|há|ha)\s+(?:alguma coisa|algo|algum evento|eventos|lembretes|coisas)\b/.test(t) || /^(?:do i have|have i got|is there) (?:anything|something|any (?:events|reminders))\b/.test(t)) {
+      return readList(t);
+    }
     if (/^(?:o\s+)?que\s+(?:é\s+que\s+)?(?:tenho|falta)|^(?:lista|lê|diz)\b.*(?:lembretes|tarefas)|^(?:quais|que)\s+(?:são\s+)?(?:os\s+)?(?:meus\s+)?lembretes/.test(t)
         || /^what(?:'s| is| do i have| have i got)\b|^(?:list|read|tell me)\b.*\b(?:reminders|tasks|things)\b|^(?:what are )?my reminders/.test(t)) {
       return readList(t);
@@ -1910,6 +1931,7 @@
         run('O que tenho hoje?', 'What do I have today?'),
         run('O que tenho amanhã?', 'What do I have tomorrow?'),
         run('O que tenho esta semana?', 'What do I have this week?'),
+        tip('Quanto falta para o dentista?', 'How long until the dentist?'),
       ]],
       [L('🤫 Sossego', '🤫 Quiet'), [
         run('Não me incomodes durante 1 hora', "Don't disturb me for 1 hour"),

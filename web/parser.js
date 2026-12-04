@@ -154,7 +154,7 @@
       recur = { kind: 'daily' }; if (rm[1]) recurPeriod = rm[1].slice(0, -1);
     } else if (cut(/\s(?:de segunda a sexta(?:-feira)?|(?:nos |durante os |em )?dias (?:úteis|uteis|de semana)|durante a semana)(?=[\s,.!?])/)) {
       recur = { kind: 'weekly', days: [1, 2, 3, 4, 5] };
-    } else if (cut(/\s(?:aos |ao |nos |todos os )?(?:fim|fins) de semana(?=[\s,.!?])/)) {
+    } else if (cut(/\s(?:aos |ao |nos |no |todos os |durante o |durante os )?(?:fim|fins) de semana(?=[\s,.!?])/)) {
       recur = { kind: 'weekly', days: [0, 6] };
     } else if ((rm = s.match(new RegExp('\\s(?:todas as|todos os|às|as|aos|cada|nas|nos)\\s+' + DOWRE_PT + '(?:\\s*(?:,|e)\\s*(?:às|as|aos|nas|nos|à|ao)?\\s*' + DOWRE_PT + ')*(?=[\\s,.!?])')))) {
       s = s.replace(rm[0], ' ');
@@ -300,7 +300,10 @@
       // sem pedir repetição, avisa uma vez só (no início da parte do dia, amanhã às 9h, ou daqui a 1 hora)
       once = true;
       noTime = !period; // não disse a hora: a app pode perguntar
+      // «de manhã» dito à noite: amanhã de manhã (a parte do dia já passou)
+      const pEnd = period ? atHour(PERIOD[period][1]) : 0;
       firstAt = period && atHour(PERIOD[period][0]) > now ? atHour(PERIOD[period][0])
+        : period && dayOffset === 0 && pEnd <= now ? atHour(PERIOD[period][0]) + 864e5
         : dayOffset > 0 ? atHour(9) : now + defaultInterval * 60e3;
     } else {
       if (!interval) interval = defaultInterval;
@@ -351,7 +354,7 @@
     for (let i = 0; i < 4; i++) lead.forEach(re => { t = t.replace(re, ' '); });
     t = t.replace(/[,\s]+(?:e\s+)?(?:re)?(?:lembra|avisa)[- ]?(?:-?me|me)(?:\s+(?:disso|disto))?\s*$/, ' ');
     t = t.replace(/\s+,/g, ',').replace(/,+/g, ',').replace(/\s+/g, ' ').trim();
-    t = t.replace(/^[,.\s]+|[,.\s]+$/g, '').replace(/\s+(?:e|de|que|a|às|as|até)$/i, '').trim();
+    t = t.replace(/^[,.\s]+|[,.!?\s]+$/g, '').replace(/\s+(?:e|de|que|a|às|as|até)$/i, '').trim();
     t = t.replace(/^(?:e|que)\s+/i, '');
     if (!t) return 'Lembrete';
     return t.charAt(0).toUpperCase() + t.slice(1);
