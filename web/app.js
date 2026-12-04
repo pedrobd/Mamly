@@ -294,7 +294,18 @@
     if (NATIVE) NATIVE.stopSpeaking();
     else if ('speechSynthesis' in window) speechSynthesis.cancel();
   }
+  // acertos de português antes de falar: «às meio-dia» → «ao meio-dia», «às 1 hora» → «à 1 hora», «faltam 1 hora» → «falta 1 hora»
+  function fixPt(t) {
+    if (EN || !t) return t;
+    return String(t)
+      .replace(/(?<![\wÀ-ÿ])(até |para |[Dd])?[àa]s meio-dia\b/g, (m, p) => (p === 'para ' ? 'para o' : p && /d/i.test(p) ? p + 'o' : (p || '') + 'ao') + ' meio-dia')
+      .replace(/(?<![\wÀ-ÿ])(até |para |[Dd])?[àa]s meia-noite\b/g, (m, p) => (p === 'para ' ? 'para a' : p && /d/i.test(p) ? p + 'a' : (p || '') + 'à') + ' meia-noite')
+      .replace(/(?<![\wÀ-ÿ])(até |para |[Dd])?[àa]s 1( hora\b| e )/g, (m, p, r) => (p === 'para ' ? 'para a' : p && /d/i.test(p) ? p + 'a' : (p || '') + 'à') + ' 1' + r)
+      .replace(/\b([Ff])altam (1 (?:hora|minuto|segundo))(?! e)\b/g, '$1alta $2')
+      .replace(/\b([Ff])altam (meia hora)\b/g, '$1alta $2');
+  }
   async function speak(text, times) {
+    text = fixPt(text);
     cancelSpeech();
     for (let i = 0; i < (times || 1); i++) {
       await speakOnce(text);
@@ -947,7 +958,7 @@
 
   const NO_TIME_RE = /^(?:tanto faz|n[ãa]o sei|qualquer (?:hora|altura)|quando quiseres|whatever|any ?time|i don'?t know|don'?t know|doesn'?t matter|não interessa)/;
   async function askTime(r, text, p) {
-    const tomorrow = r.firstAt - Date.now() > 12 * 3600e3;
+    const tomorrow = !!dayWord(r.firstAt).trim();
     // o dia certo: «amanhã», «na segunda-feira, dia 7» (antes dizia sempre «amanhã»)
     const dw = dayWord(r.firstAt).trim();
     const onDay = !dw ? '' : /^amanh|^tomorrow/.test(dw) ? dw : EN ? 'on ' + dw : (/^(s[áa]bado|domingo)/.test(dw) ? 'no ' : 'na ') + dw;
@@ -1092,7 +1103,7 @@
     save(); render();
     nativeLog(L('Mudado por voz: ', 'Moved by voice: ') + r.text + ' → ' + hm(r.firstAt));
     toast(L('Mudado: ', 'Moved: ') + r.text + ' · ' + (dayWord(r.firstAt) || '') + hm(r.firstAt), [{ label: L('Desfazer', 'Undo'), fn: () => { Object.assign(r, copy); save(); render(); speak(L('Desfeito.', 'Undone.')); } }]);
-    await speak(L('Feito, mudei. ', 'Done, moved. ') + confirmation(r) + quietWarn(r));
+    await speak(L('Feito, mudei. ', 'Done, moved. ') + confirmation(r).replace(/^(?:Combinado|Okay)\.\s*/, '').replace(/^\S/, c => c.toUpperCase()) + quietWarn(r));
     return true;
   }
 

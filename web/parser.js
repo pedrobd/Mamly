@@ -346,6 +346,7 @@
       /^\s*(?:não\s+)?(?:me\s+)?(?:posso|quero)\s+(?:me\s+)?esquecer(?:-me)?\s*(?:de que|de|que)?\s+/,
       /^\s*(?:que|de|e|para|a)\s+/,
       /^\s*me\s+(?=(?:re)?lembrar\b)/,
+      /^\s*(?:n[ãa]o\s+te\s+esque[çc]as|n[ãa]o\s+te\s+podes\s+esquecer)\s+(?:de\s+)?(?:(?:me\s+)?(?:lembrar|avisar)\s+(?:de\s+|que\s+|para\s+)?)?/,
     ];
     for (let i = 0; i < 4; i++) lead.forEach(re => { t = t.replace(re, ' '); });
     t = t.replace(/[,\s]+(?:e\s+)?(?:re)?(?:lembra|avisa)[- ]?(?:-?me|me)(?:\s+(?:disso|disto))?\s*$/, ' ');

@@ -64,6 +64,29 @@ final class Msg {
         return out.isEmpty() ? out : Character.toUpperCase(out.charAt(0)) + out.substring(1);
     }
 
+    /** Acertos de português antes de falar: «às meio-dia» → «ao meio-dia», «às 1 hora» → «à 1 hora», «faltam 1 hora» → «falta 1 hora». */
+    static String fixPt(String t, boolean en) {
+        if (en || t == null) return t;
+        t = fixArt(t, "meio-dia", "o", "ao");
+        t = fixArt(t, "meia-noite", "a", "à");
+        t = t.replaceAll("(?<![\\p{L}\\d])(até |para )?([Dd])?[àa]s 1( hora\\b| e )", "§$1§$2§ 1$3");
+        StringBuilder sb = new StringBuilder();
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("§([^§]*)§([^§]*)§").matcher(t);
+        while (m.find()) {
+            String p = m.group(1), d = m.group(2);
+            String rep = "para ".equals(p) ? "para a" : !d.isEmpty() ? d + "a" : p + "à";
+            m.appendReplacement(sb, java.util.regex.Matcher.quoteReplacement(rep));
+        }
+        m.appendTail(sb);
+        return sb.toString().replaceAll("\\b([Ff])altam (1 (?:hora|minuto|segundo))(?! e)\\b", "$1alta $2")
+                .replaceAll("\\b([Ff])altam (meia hora)\\b", "$1alta $2");
+    }
+    private static String fixArt(String t, String word, String art, String aArt) {
+        return t.replace("para as " + word, "para " + art + " " + word)
+                .replace("das " + word, "d" + art + " " + word).replace("Das " + word, "D" + art + " " + word)
+                .replace("às " + word, aArt + " " + word);
+    }
+
     /** Vários lembretes no mesmo aviso: «Pedro, tens dois eventos: ir à padaria, até às 15 horas; e ir ao mecânico, até às 17 horas.» */
     static String group(java.util.List<JSONObject> items, JSONObject s, long now) {
         boolean en = isEn(s), mom = s.optBoolean("momMode", false);

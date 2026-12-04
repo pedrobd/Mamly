@@ -110,7 +110,7 @@ public class ReminderService extends Service {
             Notif.reminder(this, e);
             MainActivity.dispatch("onFired", e.optString("rid"), e.optString("kind"), String.valueOf(e.optLong("at")));
         }
-        String text = due.size() == 1 ? Msg.build(due.get(0), s, now) : Msg.group(due, s, now);
+        String text = Msg.fixPt(due.size() == 1 ? Msg.build(due.get(0), s, now) : Msg.group(due, s, now), Msg.isEn(s));
         Store.log(this, due.size() == 1 ? "A dizer: " + due.get(0).optString("task") : "A dizer " + due.size() + " lembretes juntos");
         final String lastRid = rids.get(rids.size() - 1);
         for (int i = 0; i < repeat; i++) {
