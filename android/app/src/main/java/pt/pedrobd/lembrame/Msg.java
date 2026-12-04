@@ -66,7 +66,14 @@ final class Msg {
 
     /** Acertos de português antes de falar: «às meio-dia» → «ao meio-dia», «às 1 hora» → «à 1 hora», «faltam 1 hora» → «falta 1 hora». */
     static String fixPt(String t, boolean en) {
-        if (en || t == null) return t;
+        if (t == null) return t;
+        // Nomes que o sintetizador soletra (LIDL → L-I-D-L)
+        java.util.regex.Matcher cm = java.util.regex.Pattern.compile("\\b(?=[A-Z]*[AEIOU])[A-Z]{4,}\\b").matcher(t);
+        StringBuilder cb = new StringBuilder();
+        while (cm.find()) { String w = cm.group(); cm.appendReplacement(cb, w.charAt(0) + w.substring(1).toLowerCase()); }
+        cm.appendTail(cb);
+        t = cb.toString().replaceAll("(?i)\\blidl\\b", en ? "Liddle" : "Lídel");
+        if (en) return t;
         t = fixArt(t, "meio-dia", "o", "ao");
         t = fixArt(t, "meia-noite", "a", "à");
         t = t.replaceAll("(?<![\\p{L}\\d])(até |para )?([Dd])?[àa]s 1( hora\\b| e )", "§$1§$2§ 1$3");

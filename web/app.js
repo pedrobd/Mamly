@@ -295,8 +295,16 @@
     else if ('speechSynthesis' in window) speechSynthesis.cancel();
   }
   // acertos de português antes de falar: «às meio-dia» → «ao meio-dia», «às 1 hora» → «à 1 hora», «faltam 1 hora» → «falta 1 hora»
+  // Nomes que o sintetizador soletra (LIDL → L-I-D-L): dar-lhe a forma de palavra
+  function sayable(t) {
+    return String(t)
+      .replace(/\b(?=[A-Z]*[AEIOU])[A-Z]{4,}\b/g, w => w[0] + w.slice(1).toLowerCase())
+      .replace(/\blidl\b/gi, EN ? 'Liddle' : 'Lídel');
+  }
   function fixPt(t) {
-    if (EN || !t) return t;
+    if (!t) return t;
+    t = sayable(t);
+    if (EN) return t;
     return String(t)
       .replace(/(?<![\wÀ-ÿ])(até |para |[Dd])?[àa]s meio-dia\b/g, (m, p) => (p === 'para ' ? 'para o' : p && /d/i.test(p) ? p + 'o' : (p || '') + 'ao') + ' meio-dia')
       .replace(/(?<![\wÀ-ÿ])(até |para |[Dd])?[àa]s meia-noite\b/g, (m, p) => (p === 'para ' ? 'para a' : p && /d/i.test(p) ? p + 'a' : (p || '') + 'à') + ' meia-noite')
