@@ -13,6 +13,7 @@ Lista para responder depressa quando alguém pergunta.
 - **Datas:** «amanhã às 9», «na sexta às 10», «no dia 30 de novembro às 15h», «15/12».
 - **Repetições:** «de hora a hora», «de 30 em 30 minutos das 13h às 17h», «durante 2 horas».
 - **Rotinas:** «todos os dias às 9h», «de segunda a sexta», «às terças e quintas», «dia 5 de cada mês», «todos os dias menos ao fim de semana», «dia sim, dia não», «de 15 em 15 dias», «uma vez por semana», «todos os anos a 12 de março», «no primeiro dia de cada mês».
+- **Várias tarefas numa frase:** «às 5 ligar à mãe e às 6 ir ao ginásio» cria dois lembretes; «amanhã às 9 dentista e às 11 cabeleireiro» (o «amanhã» vale para os dois); «tomar o comprimido às 8 e às 20». Se uma das partes não tiver hora, pergunta.
 - **Horas faladas:** «vinte para as oito», «um quarto para as 3», «daqui a pouco», «amanhã bem cedo», «depois do almoço».
 - **Prazos:** «até às 17h ir ao banco»: insiste e dá um último aviso antes da hora limite.
 - **Se não disseres a hora**, pergunta «A que horas queres que te lembre?», com exemplos de resposta. ⏳

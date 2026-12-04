@@ -965,6 +965,10 @@
     if (movLast && lastCreated && !lastCreated.done && reminders.includes(lastCreated) && Date.now() - (lastCreated.createdAt || 0) < 15 * MIN
         && await moveByVoice(lastCreated, movLast[1])) return;
 
+    // duas tarefas na mesma frase: «ligar à mãe às 5 e às 6 ir ao ginásio»
+    const multi = splitTasks(text);
+    if (multi) return addMany(multi, opts);
+
     const p = (EN && window.LembreteParserEN ? LembreteParserEN : LembreteParser).parse(text, { defaultInterval: 60 });
     const r = {
       id: Math.random().toString(36).slice(2, 10),
@@ -994,6 +998,100 @@
       { label: L('Desfazer', 'Undo'), fn: () => { removeReminder(r); speak(L('Desfeito.', 'Undone.')); } },
     ]);
     await speak(confirmation(r) + callNote(r) + quietWarn(r));
+  }
+  // ---------- várias tarefas numa frase ----------
+  const PARSER = () => (EN && window.LembreteParserEN ? LembreteParserEN : LembreteParser);
+  const DOW_RE_PT = '(?:domingo|segunda|ter[çc]a|quarta|quinta|sexta|s[áa]bado)s?(?:-feiras?)?';
+  const DOW_RE_EN = '(?:sunday|monday|tuesday|wednesday|thursday|friday|saturday)s?';
+  // o que marca o início de um novo pedido: uma hora, um dia, «lembra-me»
+  const TRIG_PT = new RegExp('^(?:(?:lembra|avisa|relembra|recorda)[- ]?me|lembrar-me|não te esqueças|[àa]s\\s+\\S|ao meio-dia|à meia-noite|amanhã|depois de amanhã|hoje|logo|esta (?:manhã|tarde|noite)|daqui a|dentro de|(?:na|no|à|ao|nesta|neste|na próxima|no próximo)\\s+' + DOW_RE_PT + '|' + DOW_RE_PT + '\\b|dia \\d|todos os|todas as|de \\d+ em|a cada|de hora a hora|pelas?\\s+\\d)', 'i');
+  const TRIG_EN = new RegExp('^(?:remind me|tell me|don\'t forget|at\\s+\\S|tomorrow|today|tonight|this (?:morning|afternoon|evening)|in\\s+(?:\\d|a |an |half)|(?:on|next|this)\\s+' + DOW_RE_EN + '|' + DOW_RE_EN + '\\b|every\\b|at noon|at midnight)', 'i');
+  // o contexto de dia que passa para a parte seguinte: «amanhã às 5 X e às 6 Y» → Y também é amanhã
+  const DAYCTX_PT = new RegExp('(?:depois de amanhã|amanhã|hoje|esta (?:manhã|tarde|noite)|(?:na|no|nesta|neste|na próxima|no próximo)\\s+' + DOW_RE_PT + '|todos os dias(?: úteis)?|todas as (?:manhãs|tardes|noites)|(?:todas as|todos os|às|aos)\\s+' + DOW_RE_PT + '(?:\\s*(?:,|e)\\s*' + DOW_RE_PT + ')*|de segunda a sexta|aos fins de semana|(?:no )?dia \\d{1,2}(?: de [a-zç]+)?)', 'i');
+  const DAYCTX_EN = new RegExp('(?:the day after tomorrow|tomorrow|today|tonight|this (?:morning|afternoon|evening)|(?:on|next|this)\\s+' + DOW_RE_EN + '|every\\s+(?:day|weekday|' + DOW_RE_EN + ')|on weekdays|on weekends|on the \\d{1,2}(?:st|nd|rd|th)?)', 'i');
+  function splitTasks(text) {
+    const P = PARSER(), TRIG = EN ? TRIG_EN : TRIG_PT, CTX = EN ? DAYCTX_EN : DAYCTX_PT;
+    // separadores: «, », «. », « e », « e depois », « e também », « depois »
+    const SEP = EN ? /(\s*[,.;]\s*(?:and\s+)?(?:then\s+|also\s+)?|\s+and\s+(?:then\s+|also\s+)?|\s+then\s+)/i
+                   : /(\s*[,.;]\s*(?:e\s+)?(?:depois\s+|também\s+|ainda\s+)?|\s+e\s+(?:depois\s+|também\s+|ainda\s+)?|\s+depois\s+)/i;
+    const bits = text.trim().replace(/[.!?]+$/, '').split(SEP);
+    if (bits.length < 3) return null;
+    const noTask = (q) => /^(?:lembrete|reminder)$/i.test(q.task);
+    // junta pedaços até haver um corte válido
+    const parts = [];
+    let cur = bits[0];
+    for (let i = 1; i < bits.length; i += 2) {
+      const sep = bits[i], next = bits[i + 1] || '';
+      const n = next.trim();
+      // «entre as 9 e as 17», «das 9 às 5 e meia», «às 5 e 20»: não é outro pedido
+      const range = EN ? /\b(?:between|from)\s+(?:\S+\s+){0,2}$/i.test(cur + ' ') && /\band\b/i.test(sep)
+                       : /\bentre\s+(?:[àa]s?\s+)?\S+\s*$/i.test(cur) && /\be\b/.test(sep);
+      const qn = n ? P.parse(n, { defaultInterval: 60 }) : null;
+      const strongSep = /depois|também|ainda|then|also|[,.;]/i.test(sep);
+      // a parte da esquerda tem de ser um pedido: com tarefa ou com hora («às segundas e quartas» não)
+      const qc = P.parse(cur, { defaultInterval: 60 });
+      const leftOk = !noTask(qc) || /\d/.test(cur);
+      const cutHere = n && !range && leftOk && qn && !qn.noTime && (TRIG.test(n) || (strongSep && !noTask(qn))
+        || (!P.parse(cur, { defaultInterval: 60 }).noTime && !noTask(qn) && n.split(/\s+/).length >= 3));
+      if (cutHere) { parts.push(cur); cur = next; } else cur += sep + next;
+    }
+    parts.push(cur);
+    if (parts.length < 2) return null;
+    // cada parte com o seu texto; o dia passa para as seguintes se não disserem outro
+    let ctx = '';
+    const out = parts.map(t0 => {
+      let t = t0.trim();
+      const own = t.match(CTX);
+      if (own) ctx = own[0];
+      else if (ctx) t = ctx + ' ' + t;
+      return { text: t, p: P.parse(t, { defaultInterval: 60 }) };
+    });
+    // «às 8 e às 20 tomar o comprimido»: a parte sem tarefa usa a tarefa da outra
+    const named = out.find(o => !noTask(o.p));
+    if (!named) return null;
+    out.forEach(o => { if (noTask(o.p) && !o.p.say) { o.text = o.text + ' ' + named.p.task.toLowerCase(); o.p = P.parse(o.text, { defaultInterval: 60 }); } });
+    // só vale a pena se ficarem pelo menos duas com hora; as que não têm hora pergunta-se depois
+    if (out.filter(o => !o.p.noTime).length < 1 || out.every(o => o.p.noTime)) return null;
+    if (out.length > 5) return null;
+    return out;
+  }
+  function makeReminder(text, p) {
+    const r = {
+      id: Math.random().toString(36).slice(2, 10),
+      text: p.task, interval: p.interval, firstAt: p.firstAt, end: p.end,
+      once: p.once, hasDeadline: p.hasDeadline, createdAt: Date.now(), lastAt: 0, done: false,
+      said: text, say: p.say || null, forMs: p.forMs || null, recur: p.recur || null,
+    };
+    r.call = resolveCall(r);
+    reminders.push(r);
+    return r;
+  }
+  async function addMany(list, opts) {
+    const made = list.map(o => ({ r: makeReminder(o.text, o.p), o }));
+    made.forEach(({ r, o }) => nativeLog(L('Ouvi', 'Heard') + ': «' + o.text + '» → ' + r.text));
+    lastCreated = made[made.length - 1].r;
+    save(); render();
+    const timed = made.filter(m => !m.o.p.noTime || m.r.recur || m.r.say), untimed = made.filter(m => !timed.includes(m));
+    toast(L('Adicionados: ', 'Added: ') + made.map(m => m.r.text).join(' · '), [
+      { label: L('Desfazer', 'Undo'), fn: () => { made.forEach(m => removeReminder(m.r)); speak(L('Desfeito.', 'Undone.')); } },
+    ]);
+    const first = cap(rawConfirmation(timed[0].r)).match(/^[^.]*\./)[0];
+    // «Amanhã às 9 … Às 11 …» (não repete «amanhã»)
+    let prevDay = null;
+    const body = timed.map(m => {
+      let c = cap(rawConfirmation0(m.r).replace(/^(?:Combinado|Okay)\.\s*/, ''));
+      const d = !m.r.recur && m.r.once ? dayWord(m.r.firstAt).trim() : null;
+      if (d && d === prevDay) c = EN ? c.replace(new RegExp('\\s(?:on\\s+)?' + d.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s+'), ' ')
+        : cap(c.replace(new RegExp('^' + cap(d).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s+'), ''));
+      prevDay = d;
+      return c + callNote(m.r);
+    }).join(' ');
+    await speak(first + ' ' + L('São ' + made.length + ' lembretes. ', made.length + ' reminders. ') + body + quietWarn(timed[0].r));
+    for (const m of untimed) {
+      if (!reminders.includes(m.r)) continue;
+      if (opts.typed || !CAN_LISTEN) { await speak(L('E ' + softLower(m.r.text) + ' fica para daqui a uma hora; podes mudar em editar.', 'And ' + softLower(m.r.text) + " is in an hour; you can change it in edit.")); continue; }
+      await askTime(m.r, m.o.text, m.o.p);
+    }
   }
   const callNote = (r) => r.call ? L(' Quando for a hora, pergunto se queres que ligue a ' + r.call.name + '.', " When it's time, I'll ask if you want me to call " + r.call.name + '.') : '';
 
@@ -1922,6 +2020,7 @@
         run('Amanhã às 9 ligar ao dentista', 'Tomorrow at 9 call the dentist'),
         run('No dia 30 de dezembro às 15h ir ao banco', 'On December 30 at 3pm go to the bank'),
         run('Ir à praia', 'Go to the beach', L('Sem hora: eu pergunto a que horas', 'No time: I ask you when')),
+        run('Às 5 ligar à mãe e às 6 ir ao ginásio', 'At 5 call mum and at 6 go to the gym', L('Duas coisas de uma vez: faço dois lembretes', 'Two things at once: I make two reminders')),
       ]],
       [L('🔁 Repetir', '🔁 Repeat'), [
         run('De hora a hora até às 18h beber água', 'Every hour until 6pm drink water'),
@@ -1930,6 +2029,7 @@
         run('De segunda a sexta às 8h levar os miúdos', 'On weekdays at 8 take the kids to school'),
         run('Todos os dias menos ao fim de semana às 7h correr', 'Every day except weekends at 7 go running'),
         run('Dia 5 de cada mês pagar a renda', 'On the 5th of every month pay the rent'),
+        run('Dia sim, dia não regar as plantas', 'Every other day water the plants'),
       ]],
       [L('📞 Ligar', '📞 Call'), [
         run('Às 10h ligar ao mecânico', 'At 10 call the mechanic', L('Na hora pergunto «Queres que ligue?». Liga em Definições → 🔔 Avisos', 'When it\'s time I ask “Want me to call?”. Turn it on in Settings → 🔔 Reminders')),

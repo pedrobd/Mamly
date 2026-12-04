@@ -13,6 +13,7 @@ Carrega no microfone e fala como falarias com uma pessoa. Não há palavras mág
 | Amanhã / noutro dia | «Amanhã às 9 ligar ao dentista» · «Na sexta às 10 reunião» |
 | Numa data | «No dia 30 de novembro às 15h ir ao banco» |
 | Sem saber a hora | «Ir à praia» → o Mamly pergunta «A que horas?» ⏳ |
+| Duas coisas de uma vez | «Às 5 ligar à mãe e às 6 ir ao ginásio» · «Tomar o comprimido às 8 e às 20» ⏳ |
 
 ## 🔁 Repetir
 | Queres… | Diz, por exemplo |
