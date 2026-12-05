@@ -39,6 +39,8 @@
     s = s.replace(/(\d)\s*m(?=[\s,.!?])/g, '$1 minutos').replace(/(\d)\s*mins?(?=[\s,.!?])/g, '$1 minutos');
     s = s.replace(/\s(?:ao|o)\s+meio[- ]dia/g, ' às 12h').replace(/\s(?:à|a)\s+meia[- ]noite/g, ' às 23h59');
     s = s.replace(/meio[- ]dia/g, '12h').replace(/meia[- ]noite/g, '23h59');
+    // «à uma» (com acento é sempre hora); «a uma» só com «hora», «e meia», «da tarde»…
+    s = s.replace(/\s(?:à|às)\s+uma(?=\s*$|[,.!?]|\s+(?:e|da|de|hora|horas|h|menos|lembra\S*|avisa\S*|tenho|tens|o|a|os|as|é)\s|\s+[a-záéíóúâêôãõç]*(?:ar|er|ir|or|ôr)(?:-[a-z]+)?[\s,.!?])/g, ' às 1').replace(/(?<!daqui|dentro de|em|durante|por|h[áa]|fim de|cerca de|até|ate)\sa\s+uma(?=\s+(?:hora\b|e\s|da\s+(?:tarde|manhã|noite)|menos\s))/g, ' às 1');
     // «até sexta», «até amanhã» = nesse dia
     s = s.replace(new RegExp('\\sat[ée]\\s+(?:[àa]\\s+|ao\\s+)?(' + DOWRE_PT + ')(?=[\\s,.!?])', 'g'), ' atedia $1').replace(/\sat[ée]\s+amanhã(?=[\s,.!?])/g, ' amanhã');
     // refeições: «até à hora de almoço» = até às 13h; «ao jantar» = às 20h

@@ -74,6 +74,8 @@ final class Msg {
         cm.appendTail(cb);
         t = cb.toString().replaceAll("(?i)\\blidl\\b", en ? "Liddle" : "Lídel");
         if (en) return t;
+        // «Às meio-dia» no início da frase: trata como minúscula e volta a pôr a maiúscula no fim
+        t = t.replaceAll("(^|[.!?]\\s+)Às ", "$1\u0001às ");
         t = fixArt(t, "meio-dia", "o", "ao");
         t = fixArt(t, "meia-noite", "a", "à");
         t = t.replaceAll("(?<![\\p{L}\\d])(até |para )?([Dd])?[àa]s 1( hora\\b| e )", "§$1§$2§ 1$3");
@@ -85,8 +87,13 @@ final class Msg {
             m.appendReplacement(sb, java.util.regex.Matcher.quoteReplacement(rep));
         }
         m.appendTail(sb);
-        return sb.toString().replaceAll("\\b([Ff])altam (1 (?:hora|minuto|segundo))(?! e)\\b", "$1alta $2")
+        String out = sb.toString().replaceAll("\\b([Ff])altam (1 (?:hora|minuto|segundo))(?! e)\\b", "$1alta $2")
                 .replaceAll("\\b([Ff])altam (meia hora)\\b", "$1alta $2");
+        java.util.regex.Matcher um = java.util.regex.Pattern.compile("\u0001(.)").matcher(out);
+        StringBuilder ub = new StringBuilder();
+        while (um.find()) um.appendReplacement(ub, java.util.regex.Matcher.quoteReplacement(um.group(1).toUpperCase()));
+        um.appendTail(ub);
+        return ub.toString();
     }
     private static String fixArt(String t, String word, String art, String aArt) {
         return t.replace("para as " + word, "para " + art + " " + word)

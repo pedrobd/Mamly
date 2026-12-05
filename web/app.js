@@ -317,12 +317,14 @@
     if (!t) return t;
     t = sayable(t);
     if (EN) return t;
-    return String(t)
+    // «Às meio-dia» no início da frase: trata como minúscula e volta a pôr a maiúscula no fim
+    return String(t).replace(/(^|[.!?]\s+)Às /g, '$1\u0001às ')
       .replace(/(?<![\wÀ-ÿ])(até |para |[Dd])?[àa]s meio-dia\b/g, (m, p) => (p === 'para ' ? 'para o' : p && /d/i.test(p) ? p + 'o' : (p || '') + 'ao') + ' meio-dia')
       .replace(/(?<![\wÀ-ÿ])(até |para |[Dd])?[àa]s meia-noite\b/g, (m, p) => (p === 'para ' ? 'para a' : p && /d/i.test(p) ? p + 'a' : (p || '') + 'à') + ' meia-noite')
       .replace(/(?<![\wÀ-ÿ])(até |para |[Dd])?[àa]s 1( hora\b| e )/g, (m, p, r) => (p === 'para ' ? 'para a' : p && /d/i.test(p) ? p + 'a' : (p || '') + 'à') + ' 1' + r)
       .replace(/\b([Ff])altam (1 (?:hora|minuto|segundo))(?! e)\b/g, '$1alta $2')
-      .replace(/\b([Ff])altam (meia hora)\b/g, '$1alta $2');
+      .replace(/\b([Ff])altam (meia hora)\b/g, '$1alta $2')
+      .replace(/\u0001(.)/g, (m, c) => c.toUpperCase());
   }
   async function speak(text, times) {
     text = fixPt(text);
