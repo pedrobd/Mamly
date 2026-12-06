@@ -147,7 +147,7 @@ final class Msg {
         PHRASES.put("deadline", new String[]{"{who}chegou a hora limite: {task}. Já conseguiste?", "{who}a hora chegou: {task}. Já está feito?"});
         PHRASES.put("once", new String[]{"{who}está na hora: {task}.", "{hey}Chegou a hora: {task}.", "{who}agora é a altura: {task}."});
         PHRASES.put("snooze", new String[]{"{who}voltei, como combinado: {task}.", "{who}outra vez eu: {task}."});
-        PHRASES.put("nag", new String[]{"{who}ainda não me disseste nada: {task}.", "{who}isto ainda está por fazer: {task}. Já trataste?", "{hey}Volto a lembrar: {task}."});
+        PHRASES.put("nag", new String[]{"{who}ainda não me disseste nada: {task}.", "{who}isto ainda está por fazer: {task}. Já está feito?", "{hey}Volto a lembrar: {task}."});
     }
 
     /** Modo mãe: as mesmas frases da versão web (MOM_PHRASES em app.js). */
@@ -155,9 +155,9 @@ final class Msg {
     static {
         MOM.put("regularDl", new String[]{
                 "{name}, não te esqueças: {task}. Ainda tens {left}, até às {time}.",
-                "Então, {name}? Já trataste disto? {Task}. Só tens até às {time}.",
+                "Então, {name}? Já fizeste isto? {Task}. Só tens até às {time}.",
                 "{name}, olha a hora: {task}. Faltam {left}, não deixes para a última, coração!"});
-        MOM.put("regular", new String[]{"{name}, não te esqueças: {task}.", "Já trataste disto, {name}? {Task}.",
+        MOM.put("regular", new String[]{"{name}, não te esqueças: {task}.", "Já fizeste isto, {name}? {Task}.",
                 "{name}, só para te lembrar: {task}. Faz isso agora, coração, que é rapidinho."});
         MOM.put("final", new String[]{"{name}! Último aviso: {task}. Só faltam {left}, despacha-te!", "Vá lá, {name}, está quase na hora: {task}. Tens até às {time}."});
         MOM.put("deadline", new String[]{"{name}, chegou a hora: {task}. Conseguiste, coração?", "Então, {name}? Era agora: {task}. Já está feito?"});
