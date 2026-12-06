@@ -197,6 +197,7 @@ public class MainActivity extends Activity {
     /** Aberto pelo aviso (ecrã bloqueado): mostra a app por cima do bloqueio, com o ecrã aceso, durante o aviso. */
     private void handleAlertIntent(Intent i) {
         if (i == null || i.getStringExtra("alert") == null) return;
+        AlertState.reopen(i.getStringExtra("alert"));
         i.removeExtra("alert");
         if (i.getBooleanExtra("pop", false)) { popMode = true; i.removeExtra("pop"); }
         showOverLock(true);

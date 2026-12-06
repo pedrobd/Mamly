@@ -21,6 +21,13 @@ final class AlertState {
     }
     static synchronized void spoken(String r) { if (r != null && rids.contains(r)) spoken = true; }
     static synchronized void clear() { rids = new ArrayList<>(); }
+    /** Aberto pelo botão «Responder» da notificação: se o aviso já expirou (ou a app foi fechada), volta a armá-lo para ouvir. */
+    static synchronized void reopen(String r) {
+        if (r == null || r.isEmpty()) return;
+        if (!rids.isEmpty() && rids.contains(r) && System.currentTimeMillis() - at <= MAX_AGE_MS) return;
+        rids = new ArrayList<>(); rids.add(r); kinds = new ArrayList<>(); kinds.add("regular");
+        at = System.currentTimeMillis(); spoken = true;
+    }
 
     static synchronized String json() {
         if (rids.isEmpty() || System.currentTimeMillis() - at > MAX_AGE_MS) return "";

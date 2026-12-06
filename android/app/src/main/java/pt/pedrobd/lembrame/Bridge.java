@@ -227,6 +227,7 @@ public class Bridge {
             o.put("calendar", CalendarSync.granted(a));
             o.put("contacts", Contacts.granted(a));
             o.put("overlay", Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(a));
+            o.put("missedPop", a.getApplicationContext().getSharedPreferences("lembra-me", android.content.Context.MODE_PRIVATE).getLong("missedPop", 0));
             o.put("maker", (Build.MANUFACTURER == null ? "" : Build.MANUFACTURER).toLowerCase(java.util.Locale.ROOT));
         } catch (JSONException ignored) {}
         return o.toString();

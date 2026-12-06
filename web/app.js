@@ -2400,6 +2400,20 @@
   // O último aviso que tocou no Android: mostra-o e, quando a voz acabar, ouve a resposta
   // (funciona também quando a app abriu por cima do ecrã de bloqueio, depois de o aviso tocar).
   let alertHandled = '', alertPoll = 0;
+  // Um aviso tocou enquanto usavas outra app e a opção «aviso por cima» está desligada: sugere ligá-la (uma vez)
+  function suggestPop() {
+    if (!NATIVE || !NATIVE.requestOverlay || settings.popAlert || settings.popAsked || current) return;
+    let st = {}; try { st = JSON.parse(NATIVE.status()); } catch (e) {}
+    if (!st.missedPop || Date.now() - st.missedPop > 6 * 3600e3) return;
+    settings.popAsked = true; saveSettings();
+    toast(L('Dica: Queres responder «feito» a falar mesmo quando estás noutra app?', 'Tip: Want to say “done” out loud even while in another app?'), [
+      { label: L('Ligar', 'Turn on'), fn: () => {
+        settings.popAlert = true; saveSettings();
+        if (!st.overlay) { toast(L('Liga «Aparecer por cima de outras apps» para o Mamly e volta aqui.', 'Turn on “Display over other apps” for Mamly and come back.')); setTimeout(() => NATIVE.requestOverlay(), 900); }
+        else toast(L('Feito: o aviso passa a aparecer por cima da app que estiveres a usar.', 'Done: reminders will now pop up over the app you are using.'));
+      } },
+    ], 14000);
+  }
   function checkNativeAlert() {
     clearTimeout(alertPoll);
     if (!NATIVE || !NATIVE.alertState) return;
@@ -2450,7 +2464,7 @@
       },
       onSpoken() { checkNativeAlert(); },
       onActions() { applyNativeActions(); },
-      onResume() { applyNativeActions(); syncCalendar(); tick(); syncNative(); updateNativeNotice(); checkNativeAlert(); updateWelcomePerms(); if ($('settingsDlg').open) renderCalSettings(); checkListenRequest(); },
+      onResume() { applyNativeActions(); syncCalendar(); tick(); syncNative(); updateNativeNotice(); checkNativeAlert(); updateWelcomePerms(); if ($('settingsDlg').open) renderCalSettings(); checkListenRequest(); setTimeout(suggestPop, 1500); },
       onSharedLink() { checkIncomingLink(); },
       onVoiceReady() { updateNativeNotice(); if (settings.nativeVoice) NATIVE.setVoice(settings.nativeVoice); },
       // botão "voltar" do Android: fecha o que estiver aberto; devolve false se não havia nada para fechar
