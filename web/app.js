@@ -424,7 +424,7 @@
     deadline:  ['{who}chegou a hora limite: {task}. Já conseguiste?', '{who}a hora chegou: {task}. Já está feito?'],
     once:      ['{who}está na hora: {task}.', '{hey}Chegou a hora: {task}.', '{who}agora é a altura: {task}.'],
     snooze:    ['{who}voltei, como combinado: {task}.', '{who}outra vez eu: {task}.'],
-    nag:       ['{who}ainda não me disseste nada: {task}.', '{who}isto ainda está por fazer: {task}. Já trataste?', '{hey}Volto a lembrar: {task}.'],
+    nag:       ['{who}ainda não me disseste nada: {task}.', '{who}isto ainda está por fazer: {task}. Já está feito?', '{hey}Volto a lembrar: {task}.'],
   };
   // Modo mãe: a voz fala como uma mãe carinhosa. {name} = o teu nome, ou "meu amor" (iguais às do Android, em Msg.java).
   const MOM_PHRASES = {
@@ -816,7 +816,7 @@
       ? (EN ? ["Well done! I'm so proud of you.", "Good job, honey! That's the way.", "That's my " + (nm || 'sweetheart') + '! One less thing.', "You see? You can do it. I'm proud.", "Wonderful, honey. Now take a breath."]
             : ['Muito bem! Estou tão orgulhosa de ti.', 'Boa, coração! Assim é que é.', 'Isso mesmo, ' + momName() + '! Menos um evento.', 'Vês? Tu consegues. Que orgulho.', 'Lindo, meu amor. Agora respira um bocadinho.'])
       : (EN ? ["Nice! It's done.", 'Well done, one less thing on your mind.', 'Done! You nailed it.', "That's it! Another one ticked off.", "Great job. Your brain says thanks.", 'Done and dusted!', 'Yes! You did it.', 'One less thing. Feels good, right?']
-            : ['Boa! Está feito.', 'Muito bem, menos um evento na cabeça.', 'Feito! Arrasaste.', 'Isso! Mais um riscado.', 'Excelente. A tua cabeça agradece.', 'Feito e bem feito!', 'Conseguiste! Que orgulho.', 'Menos uma coisa. Sabe bem, não sabe?']);
+            : ['Boa! Está feito.', 'Muito bem, menos um evento na cabeça.', 'Feito! És um espetáculo.', 'Isso! Mais um riscado.', 'Excelente. A tua cabeça agradece.', 'Feito e bem feito!', 'Conseguiste! Que orgulho.', 'Menos uma coisa. Sabe bem, não sabe?']);
     let out = pick(base);
     if (!settings.momMode && hey && /^(Boa|Muito bem|Isso|Nice|Well done|Yes)/.test(out)) out = out.replace(/^(\S+?)([!,.])/, '$1, ' + nm + '$2');
     // marcos do dia: o primeiro, o terceiro, o quinto…
