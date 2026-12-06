@@ -1537,19 +1537,34 @@
   };
 
   let toastTimer = null;
+  // aviso pequeno em baixo: cartão no estilo da app — ícone, «Adicionado» por cima, o texto, e os botões numa linha
   function toast(text, actions, ms) {
     const el = $('toast');
-    el.innerHTML = '<span>' + esc(text) + '</span>';
-    el.classList.toggle('wide', text.length > 60 && !!(actions && actions.length));
-    (actions || []).forEach(a => {
-      const b = document.createElement('button');
-      b.textContent = a.label;
-      b.onclick = () => { el.hidden = true; a.fn(); };
-      el.appendChild(b);
-    });
+    const m = String(text).match(/^([^:]{2,16}):\s+([\s\S]+)$/);
+    const label = m ? m[1] : '', body = m ? m[2] : String(text);
+    const good = /^(?:adicionad|added|feito|done|guardad|saved|mudad|moved)/i.test(label || body);
+    const undo = /^(?:apagad|deleted|removid|removed)/i.test(label || body);
+    const dur = ms || (actions && actions.length ? 9000 : 4000);
+    el.className = 'toast' + (good ? ' t-ok' : undo ? ' t-warn' : '');
+    el.innerHTML = '<div class="t-row"><span class="t-ico">' + (good ? ICON.check : undo ? ICON.trash : ICON.bell) + '</span>'
+      + '<div class="t-txt">' + (label ? '<small>' + esc(label) + '</small>' : '') + '<b>' + esc(body) + '</b></div></div>'
+      + '<div class="t-bar"><i style="animation-duration:' + dur + 'ms"></i></div>';
+    if (actions && actions.length) {
+      const row = document.createElement('div'); row.className = 't-acts';
+      actions.forEach((a, i) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        const isUndo = /^(?:desfazer|undo)$/i.test(a.label);
+        b.className = isUndo ? 't-undo' : 't-btn';
+        b.innerHTML = (isUndo ? ICON.undo : /^(?:editar|edit|escolher hora|pick a time)$/i.test(a.label) ? ICON.edit : '') + '<span>' + esc(a.label) + '</span>';
+        b.onclick = () => { el.hidden = true; a.fn(); };
+        row.appendChild(b);
+      });
+      el.querySelector('.t-row').appendChild(row);
+    }
     el.hidden = false;
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { el.hidden = true; }, ms || (actions ? 9000 : 4000));
+    toastTimer = setTimeout(() => { el.hidden = true; }, dur);
   }
 
   // ---------- editar ----------
