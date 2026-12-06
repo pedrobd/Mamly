@@ -429,9 +429,9 @@
   // Modo mãe: a voz fala como uma mãe carinhosa. {name} = o teu nome, ou "meu amor" (iguais às do Android, em Msg.java).
   const MOM_PHRASES = {
     regularDl: ['{name}, não te esqueças: {task}. Ainda tens {left}, até às {time}.',
-                'Então, {name}? Já trataste disto? {Task}. Só tens até às {time}.',
+                'Então, {name}? Já fizeste isto? {Task}. Só tens até às {time}.',
                 '{name}, olha a hora: {task}. Faltam {left}, não deixes para a última, coração!'],
-    regular:   ['{name}, não te esqueças: {task}.', 'Já trataste disto, {name}? {Task}.',
+    regular:   ['{name}, não te esqueças: {task}.', 'Já fizeste isto, {name}? {Task}.',
                 '{name}, só para te lembrar: {task}. Faz isso agora, coração, que é rapidinho.'],
     final:     ['{name}! Último aviso: {task}. Só faltam {left}, despacha-te!', 'Vá lá, {name}, está quase na hora: {task}. Tens até às {time}.'],
     deadline:  ['{name}, chegou a hora: {task}. Conseguiste, coração?', 'Então, {name}? Era agora: {task}. Já está feito?'],
