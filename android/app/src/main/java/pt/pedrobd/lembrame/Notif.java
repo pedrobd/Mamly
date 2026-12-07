@@ -69,14 +69,13 @@ final class Notif {
                 .setContentIntent(answer(c, rid))
                 .setAutoCancel(true)
                 .addAction(0, en ? "Done ✓" : "Feito ✓", action(c, ActionReceiver.DONE, e, 10))
-                // abre o aviso e fica a ouvir: «feito», «adia 10 minutos»… (funciona mesmo sem a opção «aviso por cima»)
-                .addAction(0, en ? "🎤 Answer" : "🎤 Responder", answer(c, rid));
+                .addAction(0, "+10 min", action(c, ActionReceiver.SNOOZE, e, 10));
         // «ligar ao mecânico»: botão que abre o marcador com o número do contacto (em vez de +30 min)
         String callNumber = e.optString("callNumber", "");
         if (!callNumber.isEmpty()) {
             Intent dial = new Intent(Intent.ACTION_DIAL, android.net.Uri.parse("tel:" + android.net.Uri.encode(callNumber))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             b.addAction(0, en ? "📞 Call" : "📞 Ligar", PendingIntent.getActivity(c, (rid + "dial").hashCode(), dial, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
-        } else b.addAction(0, "+10 min", action(c, ActionReceiver.SNOOZE, e, 10));
+        } else b.addAction(0, "+30 min", action(c, ActionReceiver.SNOOZE, e, 30));
         // Com o ecrã bloqueado, o aviso abre por cima (como um despertador) para se poder responder por voz.
         // Com o telemóvel em uso, o Android mostra só a notificação no topo.
         // o resumo do dia não abre por cima do ecrã de bloqueio (só fala e fica na notificação)
@@ -104,7 +103,7 @@ final class Notif {
         try {
             JSONObject st = Store.settings(c);
             if (rid.startsWith("brief") || MainActivity.visible) return;
-            if (!st.optBoolean("popAlert", false)) {
+            if (!st.optBoolean("popAlert", true)) {
                 android.os.PowerManager pm0 = c.getSystemService(android.os.PowerManager.class);
                 android.app.KeyguardManager km0 = c.getSystemService(android.app.KeyguardManager.class);
                 if (pm0 != null && pm0.isInteractive() && (km0 == null || !km0.isKeyguardLocked()))
@@ -118,8 +117,25 @@ final class Notif {
             Intent i = new Intent(c, MainActivity.class)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
                     .putExtra("alert", rid).putExtra("pop", true);
-            c.startActivity(i);
-            Store.log(c, "Aviso aberto por cima da app em uso");
+            // Android 15+: só se pode abrir a app a partir de segundo plano com uma janela «por cima» visível.
+            // Mostra uma janela invisível de 1 px durante 3 s e abre a app nesse intervalo.
+            final Context app = c.getApplicationContext();
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+                android.view.View dot = null;
+                android.view.WindowManager wm = app.getSystemService(android.view.WindowManager.class);
+                try {
+                    android.view.WindowManager.LayoutParams lp = new android.view.WindowManager.LayoutParams(1, 1,
+                            android.os.Build.VERSION.SDK_INT >= 26 ? android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : android.view.WindowManager.LayoutParams.TYPE_PHONE,
+                            android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
+                            android.graphics.PixelFormat.TRANSLUCENT);
+                    dot = new android.view.View(app);
+                    wm.addView(dot, lp);
+                } catch (Exception ex) { dot = null; Store.log(app, "Janela por cima falhou: " + ex.getMessage()); }
+                try { app.startActivity(i); Store.log(app, "Aviso aberto por cima da app em uso"); }
+                catch (Exception ex) { Store.log(app, "Aviso por cima falhou: " + ex.getMessage()); }
+                final android.view.View d = dot;
+                if (d != null) new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> { try { wm.removeView(d); } catch (Exception ignored) {} }, 3000);
+            });
         } catch (Exception ex) { Store.log(c, "Aviso por cima falhou: " + ex.getMessage()); }
     }
 

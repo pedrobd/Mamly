@@ -94,6 +94,7 @@ public class MainActivity extends Activity {
     private boolean overLock = false;
     private boolean popMode = false; // aviso aberto por cima de outra app: no fim volta a essa app
     static volatile boolean visible = false;
+    static volatile boolean pendingAnswer = false; // aberto pelo aviso: ouvir a resposta mesmo que já se tenha tentado
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable lockTimeout = this::alertClosed;
 
@@ -198,6 +199,7 @@ public class MainActivity extends Activity {
     private void handleAlertIntent(Intent i) {
         if (i == null || i.getStringExtra("alert") == null) return;
         AlertState.reopen(i.getStringExtra("alert"));
+        pendingAnswer = true;
         i.removeExtra("alert");
         if (i.getBooleanExtra("pop", false)) { popMode = true; i.removeExtra("pop"); }
         showOverLock(true);

@@ -171,6 +171,12 @@ public class Bridge {
 
     /** Aberto pelo widget ou pelo atalho do ícone: true uma vez, e a página começa logo a ouvir. */
     @JavascriptInterface
+    public boolean takeAnswer() { boolean v = MainActivity.pendingAnswer; MainActivity.pendingAnswer = false; return v; }
+
+    @JavascriptInterface
+    public boolean isVisible() { return MainActivity.visible; }
+
+    @JavascriptInterface
     public boolean takeListen() { boolean v = MainActivity.pendingListen; MainActivity.pendingListen = false; return v; }
 
     // ---------- cópia de segurança (ficheiro escolhido pela pessoa) ----------
