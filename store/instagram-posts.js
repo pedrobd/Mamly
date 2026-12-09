@@ -120,6 +120,15 @@ const posts = {
       ${['🏃 Às terças e quintas às 7h corrida', '💧 De 15 em 15 min beber água', '⏱️ De 3 em 3 min troca o ritmo'].map(t => `<span style="font-size:31px;font-weight:700;padding:14px 22px;border-radius:999px;background:${C.plum2}">${t}</span>`).join('')}
     </div>
     ${brand(C.cream)}</div>`,
+  '13-tudo-de-uma-vez': `<div class="p" style="background:${C.coralSoft};color:${C.plum}">
+    <h1 style="font-size:108px">Despeja tudo.<br><span class="hl">Eu separo.</span></h1>
+    <div style="margin-top:60px;display:grid;gap:30px">
+      <div class="bubble" style="background:${C.coral};color:${C.plum};justify-self:end;max-width:820px;border-bottom-right-radius:12px">🎙️ «Às 5 ligar à mãe e às 6 ir ao ginásio.»</div>
+      <div class="bubble" style="background:${C.plum};color:${C.cream};max-width:860px;border-bottom-left-radius:12px;font-size:40px">🔊 Combinado. São 2 lembretes.</div>
+    </div>
+    <div style="margin-top:40px;display:grid;gap:20px"><div style="display:flex;align-items:center;gap:26px;background:#fff;border-radius:34px;padding:26px 34px;box-shadow:0 18px 40px -18px rgba(51,10,42,.35)"><span style="width:46px;height:46px;border-radius:999px;border:5px solid #E3D2D8;flex:none"></span><b style="font-family:B;font-size:44px;flex:1">Ligar à mãe</b><b style="font-family:B;font-size:50px">17:00</b></div><div style="display:flex;align-items:center;gap:26px;background:#fff;border-radius:34px;padding:26px 34px;box-shadow:0 18px 40px -18px rgba(51,10,42,.35)"><span style="width:46px;height:46px;border-radius:999px;border:5px solid #E3D2D8;flex:none"></span><b style="font-family:B;font-size:44px;flex:1">Ir ao ginásio</b><b style="font-family:B;font-size:50px">18:00</b></div></div>
+    <p style="font-size:40px;line-height:1.35;color:${C.ink2};margin:44px 0 0;max-width:880px">As ideias vêm todas de uma vez? Diz como te sair. Um lembrete para cada uma.</p>
+    ${brand(C.plum)}</div>`,
 };
 
 const postsEn = {
@@ -221,6 +230,15 @@ const postsEn = {
       ${['🏃 Tuesdays & Thursdays at 7 run', '💧 Every 15 min drink water', '⏱️ Every 3 min switch pace'].map(t => `<span style="font-size:31px;font-weight:700;padding:14px 22px;border-radius:999px;background:${C.plum2}">${t}</span>`).join('')}
     </div>
     ${brand(C.cream)}</div>`,
+  '13-tudo-de-uma-vez': `<div class="p" style="background:${C.coralSoft};color:${C.plum}">
+    <h1 style="font-size:108px">Say it all.<br><span class="hl">I’ll sort it.</span></h1>
+    <div style="margin-top:60px;display:grid;gap:30px">
+      <div class="bubble" style="background:${C.coral};color:${C.plum};justify-self:end;max-width:820px;border-bottom-right-radius:12px">🎙️ “At 5 call mum and at 6 go to the gym.”</div>
+      <div class="bubble" style="background:${C.plum};color:${C.cream};max-width:860px;border-bottom-left-radius:12px;font-size:40px">🔊 Okay. 2 reminders.</div>
+    </div>
+    <div style="margin-top:40px;display:grid;gap:20px"><div style="display:flex;align-items:center;gap:26px;background:#fff;border-radius:34px;padding:26px 34px;box-shadow:0 18px 40px -18px rgba(51,10,42,.35)"><span style="width:46px;height:46px;border-radius:999px;border:5px solid #E3D2D8;flex:none"></span><b style="font-family:B;font-size:44px;flex:1">Call mum</b><b style="font-family:B;font-size:50px">5:00 PM</b></div><div style="display:flex;align-items:center;gap:26px;background:#fff;border-radius:34px;padding:26px 34px;box-shadow:0 18px 40px -18px rgba(51,10,42,.35)"><span style="width:46px;height:46px;border-radius:999px;border:5px solid #E3D2D8;flex:none"></span><b style="font-family:B;font-size:44px;flex:1">Go to the gym</b><b style="font-family:B;font-size:50px">6:00 PM</b></div></div>
+    <p style="font-size:40px;line-height:1.35;color:${C.ink2};margin:44px 0 0;max-width:880px">Thoughts come all at once? Just say it. One reminder for each.</p>
+    ${brand(C.plum)}</div>`,
 };
 
 (async () => {
