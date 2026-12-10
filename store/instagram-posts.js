@@ -129,6 +129,15 @@ const posts = {
     <div style="margin-top:40px;display:grid;gap:20px"><div style="display:flex;align-items:center;gap:26px;background:#fff;border-radius:34px;padding:26px 34px;box-shadow:0 18px 40px -18px rgba(51,10,42,.35)"><span style="width:46px;height:46px;border-radius:999px;border:5px solid #E3D2D8;flex:none"></span><b style="font-family:B;font-size:44px;flex:1">Ligar à mãe</b><b style="font-family:B;font-size:50px">17:00</b></div><div style="display:flex;align-items:center;gap:26px;background:#fff;border-radius:34px;padding:26px 34px;box-shadow:0 18px 40px -18px rgba(51,10,42,.35)"><span style="width:46px;height:46px;border-radius:999px;border:5px solid #E3D2D8;flex:none"></span><b style="font-family:B;font-size:44px;flex:1">Ir ao ginásio</b><b style="font-family:B;font-size:50px">18:00</b></div></div>
     <p style="font-size:40px;line-height:1.35;color:${C.ink2};margin:44px 0 0;max-width:880px">As ideias vêm todas de uma vez? Diz como te sair. Um lembrete para cada uma.</p>
     ${brand(C.plum)}</div>`,
+  '14-ligar': `<div class="p" style="background:${C.plum};color:${C.cream}">
+    <h1 style="font-size:104px">Ligar à mãe?<br><span style="color:${C.sun}">Diz só «sim».</span></h1>
+    <div style="margin-top:64px;display:grid;gap:26px">
+      <div class="bubble" style="background:${C.coral};color:${C.plum};justify-self:end;max-width:760px;border-bottom-right-radius:12px">🎙️ «Às 18h ligar à mãe.»</div>
+      <div class="bubble" style="background:${C.plum2};max-width:880px;border-bottom-left-radius:12px">🔊 «Pedro, está na hora: ligar à mãe. Queres que ligue à Mãe?»</div>
+      <div class="bubble" style="background:${C.coral};color:${C.plum};justify-self:end;border-bottom-right-radius:12px">🎙️ «Sim.»</div>
+    </div>
+    <div style="margin-top:44px;display:inline-flex;align-items:center;gap:18px;font-size:38px;font-weight:700;padding:22px 32px;border-radius:999px;background:${C.sun};color:${C.plum}">📞 Abre a chamada. Tu só carregas em ligar.</div>
+    ${brand(C.cream)}</div>`,
 };
 
 const postsEn = {
@@ -239,6 +248,15 @@ const postsEn = {
     <div style="margin-top:40px;display:grid;gap:20px"><div style="display:flex;align-items:center;gap:26px;background:#fff;border-radius:34px;padding:26px 34px;box-shadow:0 18px 40px -18px rgba(51,10,42,.35)"><span style="width:46px;height:46px;border-radius:999px;border:5px solid #E3D2D8;flex:none"></span><b style="font-family:B;font-size:44px;flex:1">Call mum</b><b style="font-family:B;font-size:50px">5:00 PM</b></div><div style="display:flex;align-items:center;gap:26px;background:#fff;border-radius:34px;padding:26px 34px;box-shadow:0 18px 40px -18px rgba(51,10,42,.35)"><span style="width:46px;height:46px;border-radius:999px;border:5px solid #E3D2D8;flex:none"></span><b style="font-family:B;font-size:44px;flex:1">Go to the gym</b><b style="font-family:B;font-size:50px">6:00 PM</b></div></div>
     <p style="font-size:40px;line-height:1.35;color:${C.ink2};margin:44px 0 0;max-width:880px">Thoughts come all at once? Just say it. One reminder for each.</p>
     ${brand(C.plum)}</div>`,
+  '14-ligar': `<div class="p" style="background:${C.plum};color:${C.cream}">
+    <h1 style="font-size:104px">Call mum?<br><span style="color:${C.sun}">Just say “yes”.</span></h1>
+    <div style="margin-top:64px;display:grid;gap:26px">
+      <div class="bubble" style="background:${C.coral};color:${C.plum};justify-self:end;max-width:760px;border-bottom-right-radius:12px">🎙️ “At 6pm call mum.”</div>
+      <div class="bubble" style="background:${C.plum2};max-width:880px;border-bottom-left-radius:12px">🔊 “Sam, it’s time: call mum. Want me to call Mum?”</div>
+      <div class="bubble" style="background:${C.coral};color:${C.plum};justify-self:end;border-bottom-right-radius:12px">🎙️ “Yes.”</div>
+    </div>
+    <div style="margin-top:44px;display:inline-flex;align-items:center;gap:18px;font-size:38px;font-weight:700;padding:22px 32px;border-radius:999px;background:${C.sun};color:${C.plum}">📞 Opens the call. You just tap dial.</div>
+    ${brand(C.cream)}</div>`,
 };
 
 (async () => {
@@ -246,7 +264,7 @@ const postsEn = {
   const b = await chromium.launch();
   const all = [];
   for (const [name, html] of Object.entries(posts)) {
-    const dark = /^(3|7|9|11|12)-/.test(name);
+    const dark = /^(3|7|9|11|12|14)-/.test(name);
     all.push([name + '-pt', html.replace(/<\/div>$/, `<div class="swipe" style="color:${dark ? C.cream : C.plum}${name.startsWith('1-') ? ';top:100px;bottom:auto' : ''}">English →</div></div>`)]);
     all.push([name + '-en', postsEn[name]]);
   }
