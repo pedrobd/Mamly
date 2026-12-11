@@ -1392,7 +1392,7 @@
   const supMain = supOk(SUP.main) ? SUP.main : null;
   const supOthers = (SUP.others || []).filter(supOk);
   const supLogo = (s) => (s.logoDark ? '<picture><source srcset="' + esc(s.logoDark) + '" media="(prefers-color-scheme: dark)">' : '')
-    + '<img class="sp-logo' + (s.logoDark ? '' : ' sp-nodark') + '" src="' + esc(s.logo) + '" alt="' + esc(s.name) + '">' + (s.logoDark ? '</picture>' : '');
+    + '<img class="sp-logo' + (s.round ? ' sp-round' : s.logoDark ? '' : ' sp-nodark') + '" src="' + esc(s.logo) + '" alt="' + esc(s.name) + '">' + (s.logoDark ? '</picture>' : '');
   const supLink = (s, inner, cls) => '<a' + (cls ? ' class="' + cls + '"' : '') + ' href="' + esc(s.url) + '" target="_blank" rel="noopener sponsored">' + inner + '</a>';
   function renderSupporters(openCount) {
     $('spStrip').hidden = !supMain || openCount === 0;

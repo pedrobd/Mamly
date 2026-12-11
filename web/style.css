@@ -469,6 +469,9 @@ button { cursor: pointer; }
 .sp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .sp-grid a { display: grid; place-items: center; padding: 10px 6px; border-radius: 12px; background: var(--card); }
 .sp-grid .sp-logo { height: 22px; max-width: 100%; }
+.sp-logo.sp-round { height: 64px; width: 64px; max-width: none; border-radius: 50%; }
+.sp-main .sp-logo.sp-round { height: 88px; width: 88px; }
+.sp-grid .sp-logo.sp-round { height: 44px; width: 44px; }
 .sp-cta { margin: 0; text-align: center; font-size: 13px; color: var(--muted); }
 .sp-cta a { color: var(--accent-2); font-weight: 700; text-decoration: none; }
 @media (prefers-color-scheme: dark) {

@@ -11,6 +11,6 @@
  */
 window.MAMLY_SUPPORTERS = {
   open: false, // true = mostra o cartão «Este espaço pode ser teu» quando não há apoiantes
-  main: null,
+  main: { name: 'PHDA Portugal', logo: 'supporters/phda-portugal.png', url: 'https://phdaportugal.pt', round: true },
   others: [],
 };

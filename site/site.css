@@ -232,6 +232,12 @@ section { max-width: 1120px; margin: 0 auto; padding: 72px 20px; }
   .footer-grid { grid-template-columns: 1fr 1fr; gap: 28px 20px; }
   .footer-brand { grid-column: 1 / -1; }
 }
+/* apoiantes */
+.backers { text-align: center; padding-top: 0; }
+.backers .eyebrow { margin-bottom: 14px; }
+.backers a { display: inline-block; border-radius: 50%; transition: transform .2s; }
+.backers a:hover { transform: scale(1.05); }
+.backers img { display: block; width: 120px; height: 120px; border-radius: 50%; }
 /* apoio */
 .sponsor { padding-top: 0; }
 .sponsor-card {
