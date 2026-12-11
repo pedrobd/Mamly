@@ -163,6 +163,9 @@ public class ReminderService extends Service {
     private void post(String rid) { handler.post(() -> done(rid)); }
 
     private void done(String rid) {
+        if (rid != null && outstanding <= 1 && audio != null && focus != null) {
+            audio.abandonAudioFocusRequest(focus); focus = null; // larga o som já, para o microfone poder abrir
+        }
         if (rid != null) { AlertState.spoken(rid); MainActivity.dispatch("onSpoken", rid); Store.log(this, "Voz terminou"); }
         outstanding--;
         maybeStop();

@@ -32,6 +32,19 @@ final class Dictation implements RecognitionListener {
     private final StringBuilder committed = new StringBuilder();
     private String partial = "";
     private boolean active = false, continuous = true;
+    private int errors = 0;
+    private static String errName(int e) {
+        switch (e) {
+            case SpeechRecognizer.ERROR_AUDIO: return "áudio";
+            case SpeechRecognizer.ERROR_CLIENT: return "cliente";
+            case SpeechRecognizer.ERROR_NO_MATCH: return "não percebi";
+            case SpeechRecognizer.ERROR_SPEECH_TIMEOUT: return "silêncio";
+            case SpeechRecognizer.ERROR_RECOGNIZER_BUSY: return "ocupado";
+            case SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS: return "sem autorização";
+            case SpeechRecognizer.ERROR_NETWORK: case SpeechRecognizer.ERROR_NETWORK_TIMEOUT: return "rede";
+            default: return "outro";
+        }
+    }
     private String langTag = "pt-PT";
 
     /** Língua do reconhecimento: "pt-PT", "en-GB", "en-US"… */
@@ -50,6 +63,8 @@ final class Dictation implements RecognitionListener {
     void start(boolean continuous, long firstWaitMs) {
         if (active) abort();
         this.continuous = continuous;
+        errors = 0; readyLogged = false;
+        Store.log(context, continuous ? "Microfone: a ouvir (ditado)" : "Microfone: a ouvir a resposta");
         committed.setLength(0);
         partial = "";
         active = true;
@@ -127,7 +142,8 @@ final class Dictation implements RecognitionListener {
         return r == null || r.isEmpty() || r.get(0) == null ? "" : r.get(0).trim();
     }
 
-    @Override public void onReadyForSpeech(Bundle params) {}
+    private boolean readyLogged = false;
+    @Override public void onReadyForSpeech(Bundle params) { if (!readyLogged) { readyLogged = true; Store.log(context, "Microfone: pronto"); } }
     @Override public void onBeginningOfSpeech() { if (active) armSilence(SILENCE_MS + 2000); }
     @Override public void onRmsChanged(float rmsdB) {}
     @Override public void onBufferReceived(byte[] buffer) {}
@@ -162,6 +178,7 @@ final class Dictation implements RecognitionListener {
     @Override
     public void onError(int error) {
         if (!active) return;
+        if (++errors <= 6) Store.log(context, "Microfone: erro " + error + " (" + errName(error) + ")");
         if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
             active = false;
             handler.removeCallbacksAndMessages(null);

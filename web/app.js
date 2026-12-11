@@ -664,8 +664,11 @@
   const joinAnd = (list) => list.length < 2 ? (list[0] || '') : list.slice(0, -1).join(', ') + L(' e ', ' and ') + list[list.length - 1];
   const taskName = (r) => softLower(r.text.replace(/[.!?]+$/, ''));
 
-  async function listenForAnswer(r, round) {
+  let answerBusy = 0;
+  async function listenForAnswer(r, round, retry) {
     round = round || 0;
+    if (answerBusy && Date.now() - answerBusy < 20000) return; // já está a ouvir (evita duas escutas a pisarem-se)
+    answerBusy = Date.now();
     const grp = groupNow();
     $('alertHint').textContent = grp
       ? L('A ouvir… diz «feito tudo», «feito» e o nome, ou «adia».', 'Listening… say “all done”, “done” and the name, or “snooze”.')
@@ -673,8 +676,15 @@
     let text = '', err = '';
     nativeLog(L('A ouvir a resposta…', 'Listening for a reply…'));
     try { text = await listen({ maxMs: 15000, onInterim: (t) => { $('alertHint').textContent = '“' + t + '”'; } }); } catch (e) { err = e.message || 'erro'; }
+    answerBusy = 0;
     nativeLog(text ? L('Resposta: «', 'Reply: “') + text + L('»', '”') : L('Sem resposta', 'No reply') + (err ? ' (' + err + ')' : ''));
     $('alertHint').textContent = '';
+    // o microfone falhou logo (ex.: ainda ocupado pelo som do aviso): tenta mais uma vez
+    if (!text && err && !retry && current && current.r === r) {
+      await new Promise(res => setTimeout(res, 700));
+      if (current && current.r === r) return listenForAnswer(r, round, true);
+      return;
+    }
     if (!text || !current) return;
     await answerAlert(text, r, round);
   }
@@ -2439,7 +2449,9 @@
     if (!settings.listenAfter) { alertHandled = key; return; }
     if (document.hidden || (NATIVE.isVisible && !NATIVE.isVisible())) { nativeLog('Aviso com a app escondida: espero que abra para ouvir'); return; } // ouve quando a app aparecer (onResume)
     alertHandled = key;
-    listenForAnswer(r);
+    // pequena pausa: a voz do aviso (serviço do Android) acaba de largar o som; abrir o microfone logo a seguir às vezes falha
+    nativeLog(L('Aviso falado com a app à vista: vou ouvir', 'Reminder spoken with the app open: listening'));
+    setTimeout(() => { if (current && current.r === r) listenForAnswer(r); }, 800);
   }
   if (NATIVE) {
     window.__native = {
