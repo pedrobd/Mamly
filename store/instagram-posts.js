@@ -138,6 +138,16 @@ const posts = {
     </div>
     <div style="margin-top:44px;display:inline-flex;align-items:center;gap:18px;font-size:38px;font-weight:700;padding:22px 32px;border-radius:999px;background:${C.sun};color:${C.plum}">📞 Abre a chamada. Tu só carregas em ligar.</div>
     ${brand(C.cream)}</div>`,
+  '15-obrigado-phda': `<div class="p" style="background:${C.cream};color:${C.plum}">
+    <p style="margin:0 0 22px;font-size:30px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:${C.coral}">Com o apoio de</p>
+    <h1 style="font-size:112px">Obrigado,<br><span class="hl">PHDA Portugal.</span></h1>
+    <div style="position:relative;margin:64px auto 0;width:400px;height:400px">
+      <div style="position:absolute;inset:-34px;border-radius:50%;background:${C.coralSoft}"></div>
+      <img src="${u('web/supporters/phda-portugal.png')}" style="position:relative;width:400px;height:400px;display:block;filter:drop-shadow(0 30px 50px rgba(51,10,42,.22))">
+      <span style="position:absolute;right:-30px;top:-20px;font-size:96px;transform:rotate(12deg)">💛</span>
+    </div>
+    <p style="font-size:42px;line-height:1.35;color:${C.ink2};margin:70px 0 0;max-width:900px">A PHDA Portugal está connosco. Juntos, para que menos coisas fiquem esquecidas — sem culpa, em voz alta.<br><b style="color:${C.coral}">phdaportugal.pt</b></p>
+    ${brand(C.plum)}</div>`,
 };
 
 const postsEn = {
@@ -257,6 +267,16 @@ const postsEn = {
     </div>
     <div style="margin-top:44px;display:inline-flex;align-items:center;gap:18px;font-size:38px;font-weight:700;padding:22px 32px;border-radius:999px;background:${C.sun};color:${C.plum}">📞 Opens the call. You just tap dial.</div>
     ${brand(C.cream)}</div>`,
+  '15-obrigado-phda': `<div class="p" style="background:${C.cream};color:${C.plum}">
+    <p style="margin:0 0 22px;font-size:30px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:${C.coral}">Supported by</p>
+    <h1 style="font-size:112px">Thank you,<br><span class="hl">PHDA Portugal.</span></h1>
+    <div style="position:relative;margin:64px auto 0;width:400px;height:400px">
+      <div style="position:absolute;inset:-34px;border-radius:50%;background:${C.coralSoft}"></div>
+      <img src="${u('web/supporters/phda-portugal.png')}" style="position:relative;width:400px;height:400px;display:block;filter:drop-shadow(0 30px 50px rgba(51,10,42,.22))">
+      <span style="position:absolute;right:-30px;top:-20px;font-size:96px;transform:rotate(12deg)">💛</span>
+    </div>
+    <p style="font-size:42px;line-height:1.35;color:${C.ink2};margin:70px 0 0;max-width:900px">PHDA Portugal (ADHD Portugal) is with us. Together, so fewer things slip through — no guilt, out loud.<br><b style="color:${C.coral}">phdaportugal.pt</b></p>
+    ${brand(C.plum)}</div>`,
 };
 
 (async () => {
