@@ -346,6 +346,8 @@
   function listen({ onInterim, maxMs } = {}) {
     if (NATIVE) {
       return new Promise((resolve, reject) => {
+        // outra escuta ainda à espera (ex.: tocaste no microfone durante o aviso): termina-a sem a deixar pendurada
+        if (nativeListen) { const old = nativeListen; nativeListen = null; old.reject(new Error('superseded')); }
         nativeListen = { resolve, reject, onInterim };
         NATIVE.listen(maxMs ? 'answer' : 'dictation');
       });
@@ -668,6 +670,7 @@
   async function listenForAnswer(r, round, retry) {
     round = round || 0;
     if (answerBusy && Date.now() - answerBusy < 20000) return; // já está a ouvir (evita duas escutas a pisarem-se)
+    if (micBusy) return; // o microfone principal já está a ouvir e também responde ao aviso
     answerBusy = Date.now();
     const grp = groupNow();
     $('alertHint').textContent = grp
@@ -680,7 +683,7 @@
     nativeLog(text ? L('Resposta: «', 'Reply: “') + text + L('»', '”') : L('Sem resposta', 'No reply') + (err ? ' (' + err + ')' : ''));
     $('alertHint').textContent = '';
     // o microfone falhou logo (ex.: ainda ocupado pelo som do aviso): tenta mais uma vez
-    if (!text && err && !retry && current && current.r === r) {
+    if (!text && err && err !== 'superseded' && !retry && current && current.r === r) {
       await new Promise(res => setTimeout(res, 700));
       if (current && current.r === r) return listenForAnswer(r, round, true);
       return;
@@ -1324,6 +1327,7 @@
   let micBusy = false;
   async function onMic() {
     unlock();
+    if (micBusy && NATIVE && !nativeListen) { micBusy = false; $('mic').classList.remove('listening'); $('micLabel').textContent = L('Toca e fala', 'Tap and talk'); return; } // botão preso sem escuta: destrava
     if (micBusy) { stopListening(); return; } // segundo toque: terminei de falar
     if (!CAN_LISTEN) { setTyping(true); toast(L('Este browser não percebe voz. Usa o Chrome, o Edge ou o Safari, ou escreve.', "This browser doesn't understand speech. Use Chrome, Edge or Safari, or type.")); return; }
     cancelSpeech();
@@ -1358,6 +1362,7 @@
       micBusy = false;
       $('mic').classList.remove('listening');
       $('micLabel').textContent = L('Toca e fala', 'Tap and talk');
+      if (e.message === 'superseded') { $('transcript').textContent = ''; return; } // outra escuta tomou o lugar desta
       const msg = e.message === 'not-allowed' || e.message === 'service-not-allowed'
         ? (NATIVE ? L('Tens de autorizar o microfone: Definições do Android → Apps → Mamly → Permissões.', 'Allow the microphone: Android Settings → Apps → Mamly → Permissions.')
                   : L('Tens de dar autorização ao microfone (no cadeado ao lado do endereço).', 'Allow the microphone (padlock next to the address).'))
