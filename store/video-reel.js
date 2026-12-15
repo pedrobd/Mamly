@@ -7,7 +7,7 @@ const u = p => 'file://' + path.join(root, p);
 const out = path.join(__dirname, 'out/video');
 const icon = fs.readFileSync(path.join(root, 'web/icon.svg'), 'utf8').replace(/width="512" height="512"/, '');
 const C = { plum: '#330A2A', plum2: '#5C1E4E', coral: '#FD726B', coralSoft: '#FFE6E2', sun: '#FBD270', cream: '#FCFBF6', ink2: '#5E3A55' };
-const FPS = 30, DUR = 21;
+const FPS = 30, DUR = 24;
 
 const T = {
   pt: {
@@ -100,17 +100,17 @@ function html(L) {
     ${dots}
   </div>
   <!-- 5 -->
-  <div class="sc" data-a="14.8,18.1,wipe" style="background:${C.sun};color:${C.plum}">
-    <h1 class="big" data-a="15.0,18.1,up">${L.s5h}</h1>
+  <div class="sc" data-a="14.8,20.6,wipe" style="background:${C.sun};color:${C.plum}">
+    <h1 class="big" data-a="15.0,20.6,up">${L.s5h}</h1>
     <div style="margin-top:110px;display:grid;gap:34px;justify-items:start">
-      ${L.chips.map((c, i) => `<div class="chip" data-a="${15.5 + i * 0.38},18.1,${i % 2 ? 'right' : 'left'}" style="margin-left:${[0, 120, 40, 160, 20][i]}px">🔁 ${c}</div>`).join('')}
+      ${L.chips.map((c, i) => `<div class="chip" data-a="${15.4 + i * 0.3},20.6,${i % 2 ? 'right' : 'left'}" style="margin-left:${[0, 120, 40, 160, 20][i]}px">🔁 ${c}</div>`).join('')}
     </div>
   </div>
   <!-- 6 -->
-  <div class="sc" data-a="18.0,99,wipe" style="background:${C.cream};color:${C.plum};display:grid;align-content:center;justify-items:center;text-align:center">
-    <div class="brandrow" data-a="18.3,99,pop">${icon}mamly</div>
-    <h1 data-a="18.9,99,up" style="font-size:88px;margin-top:90px;line-height:1.08">${L.s6t}</h1>
-    <p data-a="19.6,99,up" style="font-size:44px;font-weight:700;color:${C.ink2};margin:70px 0 0">${L.s6s}</p>
+  <div class="sc" data-a="20.5,99,wipe" style="background:${C.cream};color:${C.plum};display:grid;align-content:center;justify-items:center;text-align:center">
+    <div class="brandrow" data-a="20.8,99,pop">${icon}mamly</div>
+    <h1 data-a="21.4,99,up" style="font-size:88px;margin-top:90px;line-height:1.08">${L.s6t}</h1>
+    <p data-a="22.1,99,up" style="font-size:44px;font-weight:700;color:${C.ink2};margin:70px 0 0">${L.s6s}</p>
   </div>
 <script>
 const ease = t => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
@@ -138,7 +138,7 @@ window.setT = (t) => {
     const base = e.dataset.base || '';
     e.style.transform = base + ' translate(' + x + 'px,' + y + 'px) scale(' + s + ')' + extra;
   }
-  for (const { e, a, d, full } of types) e.textContent = full.slice(0, Math.round(full.length * Math.min(1, Math.max(0, (t - a) / d))));
+  for (const { e, a, d, full } of types) { const n = Math.round(full.length * Math.min(1, Math.max(0, (t - a) / d))); e.innerHTML = ''; e.append(full.slice(0, n)); const r = document.createElement('span'); r.style.opacity = '0'; r.textContent = full.slice(n); e.append(r); }
   document.querySelectorAll('[data-pulse]').forEach(e => { e.style.boxShadow = '0 0 0 ' + (20 + 20 * Math.abs(Math.sin(t * 4))) + 'px rgba(253,114,107,.25), 0 30px 80px rgba(51,10,42,.35)'; });
   document.querySelectorAll('[data-ring]').forEach(e => { const p = ((t - 8.6) * 0.8 + e.dataset.ring * 0.5) % 1; const on = t > 8.6 && t < 12.3; e.style.opacity = on ? (1 - p) * 0.8 : 0; e.style.transform = 'scale(' + (0.7 + p * 0.6) + ')'; });
   document.querySelectorAll('[data-shake]').forEach(e => { e.style.transform = t > 8.6 && t < 12.3 ? 'rotate(' + Math.sin(t * 30) * 14 + 'deg)' : ''; });
