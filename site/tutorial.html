@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Como usar o Mamly · Tutorial</title>
+  <meta name="description" content="Guia passo a passo do Mamly: instalar, criar lembretes a falar, responder aos avisos, rotinas e tudo o que podes dizer.">
+  <link rel="icon" href="app/icon.svg" type="image/svg+xml">
+  <link rel="alternate" hreflang="pt" href="https://mamly.app/tutorial.html">
+  <link rel="alternate" hreflang="en" href="https://mamly.app/en/tutorial.html">
+  <link rel="canonical" href="https://mamly.app/tutorial.html">
+  <meta property="og:title" content="Como usar o Mamly · Tutorial">
+  <meta property="og:description" content="Guia passo a passo do Mamly: instalar, criar lembretes a falar, responder aos avisos, rotinas e tudo o que podes dizer.">
+  <meta property="og:image" content="https://mamly.app/img/og.png">
+  <link rel="stylesheet" href="site.css">
+  <style>
+    .tut-hero { text-align: center; padding-top: 48px; padding-bottom: 8px; }
+    .tut-hero h1 { font-size: clamp(38px, 6.4vw, 62px); font-weight: 800; }
+    .tut-hero .lead { margin: 18px auto 24px; }
+    .toc { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 860px; margin: 0 auto; }
+    .toc a { text-decoration: none; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; font-weight: 700; font-size: 15px; }
+    .toc a:hover { border-color: var(--coral); }
+    .step { max-width: 980px; padding-top: 44px; padding-bottom: 44px; display: grid; grid-template-columns: 1fr 260px; gap: 40px; align-items: start; scroll-margin-top: 80px; }
+    .step.no-img { grid-template-columns: 1fr; max-width: 820px; }
+    .step + .step { border-top: 1px solid var(--line); }
+    .num { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--coral); color: #fff; font-family: var(--display); font-weight: 800; font-size: 20px; margin-bottom: 12px; }
+    .step h2 { font-size: clamp(26px, 4.4vw, 36px); margin: 0 0 12px; }
+    .step p, .step li { color: var(--ink-2); font-size: 17px; line-height: 1.55; }
+    .step ol, .step ul { padding-left: 22px; margin: 10px 0; } .step li { margin: 6px 0; }
+    .step b { color: var(--ink); }
+    .say { display: grid; gap: 10px; margin: 16px 0; }
+    .say span { justify-self: start; background: var(--coral-soft); color: var(--ink); border-radius: 20px 20px 20px 6px; padding: 10px 16px; font-weight: 700; }
+    .say span.app { justify-self: end; background: var(--ink); color: var(--bg); border-radius: 20px 20px 6px 20px; font-weight: 600; }
+    .tip { margin: 16px 0 0; padding: 14px 18px; border-radius: 18px; background: var(--bg-2); border: 1px solid var(--line); color: var(--ink-2); font-size: 16px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 18px; }
+    .chips span { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 8px 12px; font-size: 15px; font-weight: 600; color: var(--ink); }
+    .chips-title { margin: 22px 0 0; font-family: var(--display); font-weight: 800; font-size: 19px; color: var(--ink); }
+    .step .phone { width: 260px; }
+    @media (max-width: 760px) { .step { grid-template-columns: 1fr; } .step .phone { width: 220px; margin: 0 auto; } }
+  </style>
+</head>
+<body>
+  <header class="nav">
+    <a class="brand" href="./" aria-label="Mamly">
+      <img src="app/icon.svg" alt="" width="36" height="36">
+      <svg viewBox="200 776 852 288" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="46" stroke-linecap="round" stroke-linejoin="round"><path d="M227.5 862V958"/><path d="M227.5 958V906A44.75 44.75 0 0 1 317 906V958"/><path d="M317 958V906A44 44 0 0 1 405 906V958"/><circle cx="516" cy="910" r="53.5"/><path d="M577 862V958"/><path d="M637 862V958"/><path d="M637 958V906A43.75 43.75 0 0 1 724.5 906V958"/><path d="M724.5 958V906A43 43 0 0 1 810.5 906V958"/><path d="M870 805V958"/><path d="M931.5 862V913A46.1 46.1 0 0 0 1023.7 913"/><path d="M1023.7 862V990Q1023.7 1036 975 1036Q950 1036 934 1024"/></g></svg>
+    </a>
+    <a class="lang-switch" href="en/tutorial.html" data-lang="en" hreflang="en" lang="en">EN</a>
+    <a class="btn btn-small" href="./#instalar" data-play-nav data-goatcounter-click="play-nav-tutorial">Instalar</a>
+  </header>
+  <main>
+    <section class="tut-hero">
+      <p class="eyebrow">Tutorial</p>
+      <h1>Como usar o <span class="hl">Mamly</span></h1>
+      <p class="lead">Em 5 minutos ficas a saber tudo. Não precisas de decorar nada: fala como falarias com alguém.</p>
+      <nav class="toc" aria-label="Passos"><a href="#instalar">1. Instalar e preparar</a><a href="#criar">2. Criar um lembrete a falar</a><a href="#aviso">3. Quando o aviso toca</a><a href="#rotinas">4. Rotinas e repetições</a><a href="#varias">5. Várias coisas de uma vez</a><a href="#mudar">6. Perguntar, mudar e apagar</a><a href="#personalizar">7. Fazer o Mamly à tua medida</a><a href="#rapido">8. Ainda mais rápido</a><a href="#problemas">9. Se um aviso não tocar</a></nav>
+    </section>
+    <section class="step" id="instalar">
+      <div><span class="num">1</span><h2>Instalar e preparar</h2><p>Instala o Mamly a partir do Google Play e abre a app. Na primeira vez, uma introdução curta pergunta-te o nome (a voz passa a chamar-te por ele) e pede as autorizações necessárias:</p><ol><li><b>Microfone</b>: para perceber o que dizes.</li><li><b>Notificações</b> e <b>alarmes</b>: para tocar à hora certa.</li><li><b>Bateria sem restrições</b>: para o Android não adormecer a app.</li><li><b>Aparecer por cima de outras apps</b>: para o aviso surgir mesmo quando estás a usar outra app.</li></ol><p class="tip">💡 Em algumas marcas (Samsung, Xiaomi, OnePlus…) há um passo extra. A própria app mostra-te o caminho certo para o teu telemóvel.</p></div><div class="phone"><img src="img/ecra-inicio.png" alt="" loading="lazy" width="390" height="844"></div>
+    </section>
+    <section class="step no-img" id="criar">
+      <div><span class="num">2</span><h2>Criar um lembrete a falar</h2><p>Toca no <b>microfone</b> e diz o que tens de fazer e quando. Quando acabares, o Mamly repete em voz alta para confirmares.</p><div class="say"><span>🎙️ Amanhã às 9 ligar ao dentista</span><span class="app">🔊 Combinado. Amanhã às 9 horas lembro-te de: ligar ao dentista.</span></div><p>Se não disseres a hora, ele pergunta. E se preferires, também podes <b>escrever</b> em vez de falar.</p><p class="chips-title">Experimenta dizer</p><div class="chips"><span>Daqui a 20 minutos tirar a roupa</span><span>Às 3 e meia da tarde ir ao banco</span><span>Na sexta às 10 cabeleireiro</span><span>Vinte para as oito sair de casa</span><span>Depois do almoço tomar o comprimido</span><span>Até às 17h pagar a luz</span></div></div>
+    </section>
+    <section class="step" id="aviso">
+      <div><span class="num">3</span><h2>Quando o aviso toca</h2><p>À hora certa, o Mamly <b>fala em voz alta</b>, mesmo com o telemóvel bloqueado ou no bolso. Depois fica a ouvir a tua resposta:</p><div class="say"><span class="app">🔊 Pedro, está na hora: ligar ao dentista. Já está feito?</span><span>🎙️ Feito</span></div><ul><li><b>«Feito»</b>: fica riscado, com direito a parabéns. 🎉</li><li><b>«Adia 15 minutos»</b>: volta a lembrar mais tarde.</li><li><b>«Apaga»</b>: remove o lembrete.</li></ul><p>Se não responderes, ele <b>insiste</b> passado um bocado. Também podes tocar nos botões da notificação: <b>Feito ✓</b> ou <b>+10 min</b>.</p></div><div class="phone"><img src="img/ecra-aviso.png" alt="" loading="lazy" width="390" height="844"></div>
+    </section>
+    <section class="step no-img" id="rotinas">
+      <div><span class="num">4</span><h2>Rotinas e repetições</h2><p>Diz uma vez e o Mamly repete sempre que for preciso.</p><p class="chips-title">Rotinas</p><div class="chips"><span>Todos os dias às 9 tomar a medicação</span><span>De segunda a sexta às 8 sair de casa</span><span>Às terças e quintas às 19 ginásio</span><span>Dia sim, dia não regar as plantas</span><span>De 2 em 2 semanas mudar os lençóis</span><span>No último dia do mês pagar a renda</span><span>Todos os anos a 3 de maio anos da avó</span></div><p class="chips-title">Ao longo do dia</p><div class="chips"><span>De hora a hora beber água</span><span>De 30 em 30 minutos das 13h às 17h pagar a luz</span><span>Durante 2 horas de 20 em 20 minutos alongar</span></div></div>
+    </section>
+    <section class="step no-img" id="varias">
+      <div><span class="num">5</span><h2>Várias coisas de uma vez</h2><p>Quando as ideias aparecem todas ao mesmo tempo, despeja tudo numa frase. O Mamly separa e cria um lembrete para cada coisa.</p><div class="say"><span>🎙️ Às 5 ligar à mãe e às 6 ir ao ginásio</span><span class="app">🔊 Combinado. São 2 lembretes…</span></div><p class="tip">💡 «Amanhã às 9 dentista e às 11 cabeleireiro»: o «amanhã» vale para os dois.</p></div>
+    </section>
+    <section class="step no-img" id="mudar">
+      <div><span class="num">6</span><h2>Perguntar, mudar e apagar</h2><p>Não precisas de procurar nada na lista. Pergunta ou pede a mudança:</p><p class="chips-title">Perguntar</p><div class="chips"><span>O que tenho hoje?</span><span>E amanhã?</span><span>O que tenho esta semana?</span></div><p class="chips-title">Mudar</p><div class="chips"><span>Muda o dentista para as 5</span><span>Adia o ginásio para sexta</span><span>Apaga o supermercado</span></div><p>Também podes tocar num lembrete para o editar à mão, ou tocar em <b>🎤 Falar</b> e dizer só a mudança («para as 5», «sexta às 10»).</p></div>
+    </section>
+    <section class="step" id="personalizar">
+      <div><span class="num">7</span><h2>Fazer o Mamly à tua medida</h2><p>Em <b>Definições</b> encontras:</p><ul><li><b>💛 Modo mãe</b>: a voz fala como uma mãe carinhosa. «Meu amor, não te esqueças…»</li><li><b>Voz</b>: escolhe a voz de que mais gostas e o volume do alarme, para se ouvir mesmo em silêncio.</li><li><b>Horas de silêncio</b>: de noite não te incomoda. E podes dizer «não me incomodes durante 1 hora».</li><li><b>📅 Google Calendar</b>: avisa antes dos teus eventos.</li><li><b>☀️ Resumo do dia</b>: de manhã diz-te o que tens para hoje.</li><li><b>📞 Ligar a partir do aviso</b>: «Às 18h ligar à mãe» e na hora basta dizeres «sim».</li></ul></div><div class="phone"><img src="img/ecra-modo-mae.png" alt="" loading="lazy" width="390" height="844"></div>
+    </section>
+    <section class="step no-img" id="rapido">
+      <div><span class="num">8</span><h2>Ainda mais rápido</h2><ul><li><b>Widget</b>: põe o Mamly no ecrã principal. Tocas e ele começa logo a ouvir.</li><li><b>Atalho</b>: mantém o dedo no ícone da app e escolhe «Novo lembrete».</li><li><b>Partilhar</b>: manda um lembrete a alguém por WhatsApp. A pessoa toca no link e aceita.</li></ul></div>
+    </section>
+    <section class="step no-img" id="problemas">
+      <div><span class="num">9</span><h2>Se um aviso não tocar</h2><p>Quase sempre é a bateria do Android a adormecer a app. Vai a <b>Definições → «Os avisos não tocam?»</b>: o Mamly faz um teste com o ecrã desligado, mostra o que falta corrigir e leva-te ao sítio certo.</p><p>Se continuar, envia-nos o diagnóstico por email a partir dessa mesma página. Nós vemos o que se passa.</p><p class="tip">🔒 Os teus lembretes ficam só no teu telemóvel. Sem contas, sem anúncios. Para mudar de telemóvel, usa <b>Definições → Cópia de segurança</b>.</p></div>
+    </section>
+
+    <section class="final">
+      <img src="app/icon.svg" alt="" width="96" height="96">
+      <h2>Pronto. Agora é só falar.</h2>
+      <p>Dúvidas? Escreve-nos para ola@mamly.app.</p>
+      <div class="cta cta-center">
+        <a class="store" data-play href="#" aria-disabled="true" data-goatcounter-click="play-tutorial">
+          <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M3.6 2.3c-.3.3-.5.8-.5 1.4v16.6c0 .6.2 1.1.5 1.4l9.3-9.7-9.3-9.7Zm10.5 8.4 2.6-2.7L5.9 1.9c-.4-.2-.8-.3-1.2-.2l9.4 9Zm0 2.6-9.4 9c.4.1.8 0 1.2-.2l10.8-6.1-2.6-2.7Zm6.6-3.5-2.9-1.6-2.8 2.9 2.8 2.9 2.9-1.6c.8-.5.8-2.1 0-2.6Z"/></svg>
+          <span><small data-live="Disponível no">Em breve no</small>Google Play</span>
+        </a>
+      </div>
+    </section>
+  </main>
+  <footer class="footer">
+    <div class="footer-bottom">
+      <p>© 2026 Mamly · Feito em Portugal 💛 · <a href="privacidade.html">Privacidade</a> · <a href="mailto:ola@mamly.app">ola@mamly.app</a></p>
+      <a class="footer-lang" href="en/tutorial.html" data-lang="en" hreflang="en" lang="en">🇬🇧 English</a>
+    </div>
+  </footer>
+  <script src="config.js"></script>
+</body>
+</html>

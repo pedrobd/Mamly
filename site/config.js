@@ -1,7 +1,7 @@
 /* Configuração partilhada do site Mamly.
  * No dia do lançamento basta pôr o link da Play Store em playUrl. */
 window.MAMLY = {
-  playUrl: '', // 'https://play.google.com/store/apps/details?id=pt.pedrobd.lembrame'
+  playUrl: 'https://play.google.com/store/apps/details?id=pt.pedrobd.lembrame',
   goatcounter: 'mamly', // estatísticas sem cookies: https://mamly.goatcounter.com
   webApp: false, // true = mostra os links para usar a app no browser (mamly.app/app/)
 };

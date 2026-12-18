@@ -46,7 +46,7 @@
     <div id="actions" hidden>
       <a class="btn primary" id="open" href="#">Abrir no Mamly</a>
       <p class="note" id="noAppNote" hidden>Parece que ainda não tens o Mamly. Instala-o e volta a tocar no link.</p>
-      <a class="btn ghost" id="install" data-play href="#" aria-disabled="true" data-goatcounter-click="play-partilha">Em breve no Google Play</a>
+      <a class="btn ghost" id="install" data-play href="#" aria-disabled="true" data-goatcounter-click="play-partilha">Instalar o Mamly no Google Play</a>
       <a class="btn ghost" id="web" href="app/" data-web hidden>Usar a versão web</a>
       <p class="note">O lembrete vai dentro do próprio link: não passa por nenhum servidor.</p>
     </div>
@@ -59,7 +59,7 @@
       var L = function (pt, en) { return EN ? en : pt; };
       if (EN) {
         document.documentElement.lang = 'en';
-        var tx = { open: 'Open in Mamly', install: 'Coming soon on Google Play', web: 'Use the web version' };
+        var tx = { open: 'Open in Mamly', install: 'Get Mamly on Google Play', web: 'Use the web version' };
         Object.keys(tx).forEach(function (id) { document.getElementById(id).textContent = tx[id]; });
         document.getElementById('noAppNote').textContent = "Looks like you don't have Mamly yet. Install it and tap the link again.";
         document.getElementById('err').textContent = 'This link is incomplete. Ask the person who sent it to share it again.';
