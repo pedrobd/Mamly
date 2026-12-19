@@ -116,6 +116,56 @@ Questions or ideas: hello@mamly.app
 
 ---
 
+## 3b. Ficha em português do Brasil (pt-BR)
+
+Para adicionar: Ficha da loja principal → **Gerir traduções** → Adicionar as suas próprias traduções → Português (Brasil) – pt-BR. As imagens podem ser as de pt-PT.
+
+**Nome:** Mamly – Lembretes por voz
+
+**Descrição breve**
+> Lembretes falados que insistem. Pensado para TDAH, útil para todo mundo.
+
+**Descrição completa**
+```
+O Mamly é a mãe que lembra você de tudo. Em voz alta.
+
+Você esquece das coisas assim que larga o celular? O Mamly foi pensado para quem tem TDAH, mas ajuda qualquer pessoa com mil coisas na cabeça: você diz o que tem que fazer, do jeito que falaria com alguém, e ele avisa em voz alta na hora certa, mesmo com a tela bloqueada.
+
+🗣️ FALE, NÃO DIGITE
+Toque no microfone e fale naturalmente:
+• «A cada 30 minutos, das 13h às 17h, me lembra de pagar a conta de luz»
+• «Me lembra de beber água a cada meia hora até as 22h»
+• «Todo dia às 9 tomar o remédio»
+O Mamly entende o horário, a repetição e até quando deve parar.
+
+🔔 AVISOS QUE NÃO PASSAM DESPERCEBIDOS
+• Fala com você em voz alta, mesmo com o celular bloqueado
+• Aviso em tela cheia, com um botão «Feito» enorme
+• Adie 10 ou 30 minutos com um toque, ou responda por voz: «feito», «adia 15 minutos»
+• Pode usar o volume do alarme, para você ouvir mesmo no silencioso
+• «Ligar pra mãe às 18h»: na hora ele pergunta se você quer ligar e faz a chamada
+
+💛 MODO MÃE
+Ative o modo mãe e a voz fala como uma mãe carinhosa (e um pouquinho insistente): «Meu amor, não esquece…»
+
+🔗 COMPARTILHE COM QUEM VOCÊ GOSTA
+Envie um lembrete por link (pelo WhatsApp, por exemplo). Quem recebe adiciona com um toque.
+
+🔒 PRIVADO DE VERDADE
+Sem contas, sem anúncios, sem servidores. Seus lembretes ficam só no seu celular.
+
+✨ E MAIS
+• Modo escuro
+• Escolha a voz e a velocidade
+• Diga seu nome e ela chama você por ele
+• Funciona em português do Brasil, de Portugal e em inglês
+
+Feito em Portugal, por alguém que também esquece das coisas.
+Dúvidas ou sugestões: ola@mamly.app
+```
+
+---
+
 ## 4. Definições da loja
 
 | Campo | Resposta |
