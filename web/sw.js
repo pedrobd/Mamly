@@ -1,6 +1,6 @@
 // Service worker: guarda a app para abrir sem rede e trata dos botões das notificações.
 const CACHE = 'mamly-v1';
-const FILES = ['./', 'index.html', 'style.css', 'app.js', 'parser.js', 'icon.svg', 'manifest.webmanifest'];
+const FILES = ['./', 'index.html', 'style.css', 'app.js', 'parser.js', 'i18n-br.js', 'icon.svg', 'manifest.webmanifest'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).catch(() => {}));

@@ -29,7 +29,7 @@ final class Speech implements TextToSpeech.OnInitListener {
     private final Context appContext;
     private final boolean alarmStream;
     /** Língua desta voz, decidida ao criar: inglês ou português. */
-    private final boolean english;
+    private final boolean english, brazil;
     private String voiceName = "";
     private boolean ready = false, failed = false, noPortuguese = false, triedDefault = false;
     private final List<Runnable> waiting = new ArrayList<>();
@@ -46,6 +46,7 @@ final class Speech implements TextToSpeech.OnInitListener {
         appContext = c.getApplicationContext();
         this.alarmStream = alarmStream;
         this.english = Lang.en(appContext);
+        this.brazil = !english && Lang.br(appContext);
         // Muitas marcas (Xiaomi, Oppo, Huawei…) trazem um motor de voz sem português.
         // Se o da Google estiver instalado, usamos esse; senão, o do sistema.
         if (googleInstalled(appContext)) create(GOOGLE_TTS);
@@ -87,6 +88,7 @@ final class Speech implements TextToSpeech.OnInitListener {
     private boolean isTarget(Locale l) { return english ? isEn(l) : isPt(l); }
 
     boolean isEnglish() { return english; }
+    boolean isBrazil() { return brazil; }
 
     private static String safeIso3(Locale l) {
         try { return l.getISO3Language(); } catch (Exception e) { return ""; }
@@ -111,11 +113,13 @@ final class Speech implements TextToSpeech.OnInitListener {
             if (!ok(r)) { lang = "English (US)"; r = tts.setLanguage(Locale.US); }
             if (!ok(r)) { lang = "English (UK)"; r = tts.setLanguage(Locale.UK); }
         } else {
-            lang = "português de Portugal";
-            r = tts.setLanguage(new Locale("pt", "PT"));
+            // Brasil: primeiro a voz do Brasil; Portugal: primeiro a de Portugal (e a outra se faltar)
+            Locale first = new Locale("pt", brazil ? "BR" : "PT"), second = new Locale("pt", brazil ? "PT" : "BR");
+            lang = brazil ? "português do Brasil" : "português de Portugal";
+            r = tts.setLanguage(first);
             if (!ok(r)) {
-                lang = "português do Brasil";
-                r = tts.setLanguage(new Locale("pt", "BR"));
+                lang = brazil ? "português de Portugal" : "português do Brasil";
+                r = tts.setLanguage(second);
             }
         }
         // alguns motores dizem que sim mas ficam com outra voz: confirmamos

@@ -19,13 +19,17 @@
 
   // ---------- língua ----------
   // 'auto' segue a língua do telemóvel: português se for pt-*, inglês em todas as outras.
-  const deviceLang = () => (navigator.language || 'pt').toLowerCase().startsWith('pt') ? 'pt' : 'en';
-  const LANG = settings.lang === 'pt' || settings.lang === 'en' ? settings.lang : deviceLang();
+  // 'br' = português do Brasil (pt-BR no telemóvel, ou escolhido nas definições)
+  const deviceLang = () => { const l = (navigator.language || 'pt').toLowerCase(); return l.startsWith('pt-br') ? 'br' : l.startsWith('pt') ? 'pt' : 'en'; };
+  const LANG = ['pt', 'en', 'br'].includes(settings.lang) ? settings.lang : deviceLang();
   const EN = LANG === 'en';
-  const L = (pt, en) => EN ? en : pt;
-  document.documentElement.lang = EN ? 'en' : 'pt-PT';
-  // voz e microfone: português de Portugal, ou o inglês do telemóvel (en-GB, en-US…)
-  const SPEECH_LANG = EN ? ((navigator.language || '').toLowerCase().startsWith('en') ? navigator.language : 'en-US') : 'pt-PT';
+  const BR = LANG === 'br';
+  const BR_TXT = (BR && window.MAMLY_BR) || {};
+  const L = (pt, en) => EN ? en : BR && BR_TXT[pt] != null ? BR_TXT[pt] : pt;
+  const PT_LOCALE = BR ? 'pt-BR' : 'pt-PT';
+  document.documentElement.lang = EN ? 'en' : PT_LOCALE;
+  // voz e microfone: português (de Portugal ou do Brasil), ou o inglês do telemóvel (en-GB, en-US…)
+  const SPEECH_LANG = EN ? ((navigator.language || '').toLowerCase().startsWith('en') ? navigator.language : 'en-US') : PT_LOCALE;
 
   // ---------- horas em texto ----------
   const pad = (n) => String(n).padStart(2, '0');
@@ -39,8 +43,8 @@
     if (diff === -1) return L('ontem ', 'yesterday ');
     // «quarta-feira, dia 2» (e o mês, se for daqui a mais de uma semana: «segunda-feira, dia 30 de novembro»)
     if (!EN) {
-      const wd = d.toLocaleDateString('pt-PT', { weekday: 'long' });
-      const mo = Math.abs(diff) > 6 ? ' de ' + d.toLocaleDateString('pt-PT', { month: 'long' }) : '';
+      const wd = d.toLocaleDateString(PT_LOCALE, { weekday: 'long' });
+      const mo = Math.abs(diff) > 6 ? ' de ' + d.toLocaleDateString(PT_LOCALE, { month: 'long' }) : '';
       return wd + ', dia ' + d.getDate() + mo + ' ';
     }
     return d.toLocaleDateString('en-GB', Math.abs(diff) > 6 ? { weekday: 'long', day: 'numeric', month: 'long' } : { weekday: 'long', day: 'numeric' }) + ' ';
@@ -276,7 +280,7 @@
     voices.sort((a, b) => score(b) - score(a));
     fillVoiceSelect();
   }
-  const score = (v) => (EN ? (v.lang === SPEECH_LANG ? 10 : 0) : (/pt[-_]PT/i.test(v.lang) ? 10 : 0)) + (/natural|online|premium|enhanced|neural/i.test(v.name) ? 3 : 0) + (v.localService ? 0 : 1);
+  const score = (v) => (EN ? (v.lang === SPEECH_LANG ? 10 : 0) : ((BR ? /pt[-_]BR/i : /pt[-_]PT/i).test(v.lang) ? 10 : 0)) + (/natural|online|premium|enhanced|neural/i.test(v.name) ? 3 : 0) + (v.localService ? 0 : 1);
   function pickVoice() {
     return voices.find(v => v.voiceURI === settings.voiceURI) || voices[0] || null;
   }
@@ -443,6 +447,30 @@
     snooze:    ['Eu disse que voltava, {name}: {task}.', '{name}, é outra vez a mãe: {task}. Não te esqueças!'],
     nag:       ['{name}, ainda não me respondeste: {task}.', 'Então, {name}? Ainda está por fazer: {task}.', 'Coração, não te esqueças: {task}. A mãe está à espera!'],
   };
+  // Brasil (iguais às do Android, em Msg.java)
+  const PHRASES_BR = {
+    regularDl: ['{who}não esquece: {task}. Você tem até as {time}, ainda faltam {left}.',
+                '{who}só para lembrar: {task}. Faltam {left} para as {time}.',
+                '{hey}{Task}. Você ainda tem {left}, até as {time}.'],
+    regular:   ['{who}não esquece: {task}.', '{who}só para lembrar: {task}.', '{hey}{Task}.'],
+    final:     ['{who}último aviso! {Task}. Só faltam {left}.', '{who}atenção, está quase na hora: {task}. Você tem até as {time}.'],
+    deadline:  ['{who}chegou a hora limite: {task}. Deu certo?', '{who}a hora chegou: {task}. Já está feito?'],
+    once:      ['{who}está na hora: {task}.', '{hey}Chegou a hora: {task}.', '{who}agora é o momento: {task}.'],
+    snooze:    ['{who}voltei, como combinado: {task}.', '{who}eu de novo: {task}.'],
+    nag:       ['{who}você ainda não me respondeu: {task}.', '{who}isso ainda está pendente: {task}. Já está feito?', '{hey}Lembrando de novo: {task}.'],
+  };
+  const MOM_PHRASES_BR = {
+    regularDl: ['{name}, não esquece: {task}. Você ainda tem {left}, até as {time}.',
+                'E aí, {name}? Já fez isso? {Task}. Você só tem até as {time}.',
+                '{name}, olha a hora: {task}. Faltam {left}, não deixa para a última hora, meu bem!'],
+    regular:   ['{name}, não esquece: {task}.', 'Já fez isso, {name}? {Task}.',
+                '{name}, só para lembrar: {task}. Faz isso agora, meu bem, que é rapidinho.'],
+    final:     ['{name}! Último aviso: {task}. Só faltam {left}, anda logo!', 'Vamos lá, {name}, está quase na hora: {task}. Você tem até as {time}.'],
+    deadline:  ['{name}, chegou a hora: {task}. Deu certo, meu bem?', 'E aí, {name}? Era agora: {task}. Já está feito?'],
+    once:      ['{name}, está na hora: {task}.', 'Vai, {name}, agora é o momento: {task}.', 'Meu bem, chegou a hora: {task}.'],
+    snooze:    ['Eu disse que voltava, {name}: {task}.', '{name}, é a mãe de novo: {task}. Não esquece!'],
+    nag:       ['{name}, você ainda não me respondeu: {task}.', 'E aí, {name}? Ainda está pendente: {task}.', 'Meu bem, não esquece: {task}. A mãe está esperando!'],
+  };
   // Frases em inglês (iguais às do Android, em Msg.java)
   const PHRASES_EN = {
     regularDl: ["{who}don't forget: {task}. You have until {time}, {left} left.",
@@ -481,7 +509,7 @@
     const task = r.text.replace(/[.!]+$/, '');
     const dl = r.hasDeadline && r.end > now;
     const key = kind === 'regular' || !PHRASES[kind] ? (dl ? 'regularDl' : 'regular') : kind;
-    const list = (EN ? (settings.momMode ? MOM_PHRASES_EN : PHRASES_EN) : (settings.momMode ? MOM_PHRASES : PHRASES))[key];
+    const list = (EN ? (settings.momMode ? MOM_PHRASES_EN : PHRASES_EN) : BR ? (settings.momMode ? MOM_PHRASES_BR : PHRASES_BR) : (settings.momMode ? MOM_PHRASES : PHRASES))[key];
     let out = list[Math.floor(Math.random() * list.length)];
     if (kind === 'snooze' && dl) out += L(' Tens até às {time}.', ' You have until {time}.');
     if (kind === 'regular' && !dl) out += progressSuffix(progressInfo(r, now));
@@ -638,9 +666,9 @@
     busy = false;
   }
 
-  const DONE_RE = /(feito|fiz|já está|já foi|já fui|tratei|conclu|pronto|despachad|check|\bdone\b|did it|finished|completed|all set)/;
-  const DEL_RE = /(apaga|cancela|esquece|elimina|remove|delete|cancel|forget it)/;
-  const SNOOZE_RE = /(adia|adiar|depois|mais tarde|daqui a|espera|lembra.?me|snooze|later|remind me|wait|\bin \d)/;
+  const DONE_RE = /(feito|fiz|já está|já foi|já fui|tratei|conclu|pronto|despachad|terminei|acabei|check|\bdone\b|did it|finished|completed|all set)/;
+  const DEL_RE = /(apaga|cancela|esquece|elimina|exclui|remove|delete|cancel|forget it)/;
+  const SNOOZE_RE = /(adia|adiar|depois|mais tarde|daqui a|espera|lembra.?me|me lembr|snooze|later|remind me|wait|\bin \d)/;
   const ALL_RE = /\b(tudo|todas?|todos|as duas|os dois|as tr[eê]s|os tr[eê]s|ambas|ambos|everything|all|both)\b/;
   const fold = (t) => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
   const STOP = new Set('feito fiz feita adia adiar apaga apagar cancela minutos minuto horas hora meia tudo todas todos duas dois tres ambas ambos para lembra depois mais tarde esta foi pronto ja done snooze delete minutes minute hours hour half the and all both everything later remind'.split(' '));
@@ -2281,7 +2309,7 @@
   });
 
   // ---------- «ligar ao mecânico» → «Queres que ligue?» (contactos do telemóvel, só leitura) ----------
-  const YES_RE = /^(?:sim|liga|ligar|liga já|pode ser|claro|força|ok|okay|yes|yeah|yep|call|sure|please)\b/;
+  const YES_RE = /^(?:sim|liga|ligar|liga já|pode ser|pode ligar|pode|claro|força|bora|beleza|aham|uhum|ok|okay|yes|yeah|yep|call|sure|please)\b/;
   function callQuery(text) {
     const t = String(text || '').trim();
     const m = t.match(/^(?:ligar|telefonar|liga|telefona|fazer\s+uma\s+chamada|chamada)\s+(?:para\s+)?(?:(?:o|a|ao|à|aos|às)\s+)?(?:(?:minha|meu|minhas|meus)\s+)?(.+)$/i)
@@ -2737,15 +2765,16 @@
     'Ouvir o que tenho para fazer': 'Hear what I have to do', 'opcional': 'optional', 'Marcar como feito': 'Mark as done',
   };
   function translateUI() {
-    if (!EN) return;
+    const UI = EN ? UI_EN : BR ? BR_TXT : null;
+    if (!UI) return;
     const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     let n;
     while ((n = w.nextNode())) {
       const raw = n.nodeValue, key = raw.replace(/\s+/g, ' ').trim();
-      if (key && UI_EN[key]) n.nodeValue = raw.replace(raw.trim(), UI_EN[key]);
+      if (key && UI[key]) n.nodeValue = raw.replace(raw.trim(), UI[key]);
     }
     document.querySelectorAll('[placeholder],[aria-label],[title],[data-example]').forEach(el => {
-      ['placeholder', 'aria-label', 'title', 'data-example'].forEach(a => { const v = el.getAttribute(a); if (v && UI_EN[v]) el.setAttribute(a, UI_EN[v]); });
+      ['placeholder', 'aria-label', 'title', 'data-example'].forEach(a => { const v = el.getAttribute(a); if (v && UI[v]) el.setAttribute(a, UI[v]); });
     });
   }
   translateUI();

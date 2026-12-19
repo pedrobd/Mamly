@@ -12,9 +12,11 @@ final class Msg {
     static boolean isEn(JSONObject s) {
         String l = s.optString("lang", "");
         if ("en".equals(l)) return true;
-        if ("pt".equals(l)) return false;
+        if ("pt".equals(l) || "br".equals(l)) return false;
         return !"pt".equals(java.util.Locale.getDefault().getLanguage());
     }
+
+    static boolean isBr(JSONObject s) { return !isEn(s) && Lang.br(s.optString("lang", "")); }
 
     static String build(JSONObject e, JSONObject s, long now) {
         boolean en = isEn(s);
@@ -36,10 +38,10 @@ final class Msg {
             case "final": case "deadline": case "once": case "snooze": case "nag": key = kind; break;
             default: key = dl && end > now2 ? "regularDl" : "regular";
         }
-        boolean mom = s.optBoolean("momMode", false);
-        String[] list = (en ? (mom ? MOM_EN : PHRASES_EN) : (mom ? MOM : PHRASES)).get(key);
+        boolean mom = s.optBoolean("momMode", false), br = isBr(s);
+        String[] list = (en ? (mom ? MOM_EN : PHRASES_EN) : br ? (mom ? MOM_BR : PHRASES_BR) : (mom ? MOM : PHRASES)).get(key);
         String out = list[RANDOM.nextInt(list.length)];
-        if ("snooze".equals(kind) && dl && end > now2) out += en ? " You have until {time}." : " Tens até às {time}.";
+        if ("snooze".equals(kind) && dl && end > now2) out += en ? " You have until {time}." : br ? " Você tem até as {time}." : " Tens até às {time}.";
         out = out.replace("{name}", name.isEmpty() ? (en ? "sweetheart" : "meu amor") : name)
                 .replace("{who}", who)
                 .replace("{hey}", name.isEmpty() ? (en ? "Hey! " : "Ei! ") : (en ? "Hey, " : "Ei, ") + name + "! ")
@@ -103,7 +105,7 @@ final class Msg {
 
     /** Vários lembretes no mesmo aviso: «Pedro, tens dois eventos: ir à padaria, até às 15 horas; e ir ao mecânico, até às 17 horas.» */
     static String group(java.util.List<JSONObject> items, JSONObject s, long now) {
-        boolean en = isEn(s), mom = s.optBoolean("momMode", false);
+        boolean en = isEn(s), mom = s.optBoolean("momMode", false), br = isBr(s);
         String name = s.optString("name", "").trim();
         int n = items.size();
         boolean shortForm = n > 2; // com 3 ou mais, só os nomes (sem horas), para não ficar comprido
@@ -129,13 +131,39 @@ final class Msg {
         String intro;
         if (mom) {
             String nm = name.isEmpty() ? (en ? "sweetheart" : "meu amor") : name;
-            intro = en ? nm + ", you have " + nn + " events, honey: " : nm + ", tens " + nn + " eventos, coração: ";
-        } else intro = (name.isEmpty() ? "" : name + ", ") + (en ? "you have " + nn + " events: " : "tens " + nn + " eventos: ");
+            intro = en ? nm + ", you have " + nn + " events, honey: " : nm + (br ? ", você tem " + nn + " eventos, meu bem: " : ", tens " + nn + " eventos, coração: ");
+        } else intro = (name.isEmpty() ? "" : name + ", ") + (en ? "you have " + nn + " events: " : br ? (name.isEmpty() ? "você tem " : "você tem ") + nn + " eventos: " : "tens " + nn + " eventos: ");
         String out = intro + sb + ".";
         return Character.toUpperCase(out.charAt(0)) + out.substring(1);
     }
 
     private static final java.util.Random RANDOM = new java.util.Random();
+    /** Brasil: as mesmas frases de PHRASES_BR / MOM_PHRASES_BR em app.js. */
+    private static final java.util.Map<String, String[]> PHRASES_BR = new java.util.HashMap<>();
+    private static final java.util.Map<String, String[]> MOM_BR = new java.util.HashMap<>();
+    static {
+        PHRASES_BR.put("regularDl", new String[]{
+                "{who}não esquece: {task}. Você tem até as {time}, ainda faltam {left}.",
+                "{who}só para lembrar: {task}. Faltam {left} para as {time}.",
+                "{hey}{Task}. Você ainda tem {left}, até as {time}."});
+        PHRASES_BR.put("regular", new String[]{"{who}não esquece: {task}.", "{who}só para lembrar: {task}.", "{hey}{Task}."});
+        PHRASES_BR.put("final", new String[]{"{who}último aviso! {Task}. Só faltam {left}.", "{who}atenção, está quase na hora: {task}. Você tem até as {time}."});
+        PHRASES_BR.put("deadline", new String[]{"{who}chegou a hora limite: {task}. Deu certo?", "{who}a hora chegou: {task}. Já está feito?"});
+        PHRASES_BR.put("once", new String[]{"{who}está na hora: {task}.", "{hey}Chegou a hora: {task}.", "{who}agora é o momento: {task}."});
+        PHRASES_BR.put("snooze", new String[]{"{who}voltei, como combinado: {task}.", "{who}eu de novo: {task}."});
+        PHRASES_BR.put("nag", new String[]{"{who}você ainda não me respondeu: {task}.", "{who}isso ainda está pendente: {task}. Já está feito?", "{hey}Lembrando de novo: {task}."});
+        MOM_BR.put("regularDl", new String[]{
+                "{name}, não esquece: {task}. Você ainda tem {left}, até as {time}.",
+                "E aí, {name}? Já fez isso? {Task}. Você só tem até as {time}.",
+                "{name}, olha a hora: {task}. Faltam {left}, não deixa para a última hora, meu bem!"});
+        MOM_BR.put("regular", new String[]{"{name}, não esquece: {task}.", "Já fez isso, {name}? {Task}.",
+                "{name}, só para lembrar: {task}. Faz isso agora, meu bem, que é rapidinho."});
+        MOM_BR.put("final", new String[]{"{name}! Último aviso: {task}. Só faltam {left}, anda logo!", "Vamos lá, {name}, está quase na hora: {task}. Você tem até as {time}."});
+        MOM_BR.put("deadline", new String[]{"{name}, chegou a hora: {task}. Deu certo, meu bem?", "E aí, {name}? Era agora: {task}. Já está feito?"});
+        MOM_BR.put("once", new String[]{"{name}, está na hora: {task}.", "Vai, {name}, agora é o momento: {task}.", "Meu bem, chegou a hora: {task}."});
+        MOM_BR.put("snooze", new String[]{"Eu disse que voltava, {name}: {task}.", "{name}, é a mãe de novo: {task}. Não esquece!"});
+        MOM_BR.put("nag", new String[]{"{name}, você ainda não me respondeu: {task}.", "E aí, {name}? Ainda está pendente: {task}.", "Meu bem, não esquece: {task}. A mãe está esperando!"});
+    }
     private static final java.util.Map<String, String[]> PHRASES = new java.util.HashMap<>();
     static {
         PHRASES.put("regularDl", new String[]{

@@ -29,9 +29,32 @@
 
   const PERIOD = { 'manhã': [9, 12], tarde: [14, 19], noite: [19, 23] };
 
+  // português do Brasil → a forma de Portugal que o resto do parser já percebe
+  // («me lembra de», «todo dia», «toda segunda», «todo dia 5», «sexta que vem»)
+  const DOW_BR = '(segunda|terça|terca|quarta|quinta|sexta)(?:-feira)?';
+  function brToPt(s) {
+    s = s.replace(/\s(?:me\s+)(?:re)?(lembr|avis|record)(?:a|e|ar)(?=[\s,.!?])/g, (m, v) => ' ' + v + 'a-me')
+      .replace(/(-me)\s+(?:pra|pro)(?=\s)/g, '$1 para')
+      .replace(/\s(?:todo|cada)\s+(?:santo\s+)?dia\s+(?:de\s+)?(\d{1,2})(?=[\s,.!?])/g, ' dia $1 de cada mês')
+      .replace(/\s(?:todo|cada)\s+m[eê]s(?:\s+(?:no\s+)?dia\s+(\d{1,2}))?(?=[\s,.!?])/g, (m, d) => d ? ' dia ' + d + ' de cada mês' : ' todos os meses')
+      .replace(/\stodo\s+(?:santo\s+)?dia(?=[\s,.!?])/g, ' todos os dias')
+      .replace(/\stoda\s+(manhã|tarde|noite)(?=[\s,.!?])/g, ' todas as $1s')
+      .replace(/\stoda\s+semana(?=[\s,.!?])/g, ' todas as semanas')
+      .replace(/\stodo\s+ano(?=[\s,.!?])/g, ' todos os anos')
+      .replace(new RegExp('\\stodas?\\s+(?:as\\s+)?' + DOW_BR + 's?(?=[\\s,.!?])', 'g'), (m, d) => ' todas as ' + d + 's')
+      .replace(/\stodos?\s+(?:os\s+)?(sábado|sabado|domingo)s?(?=[\s,.!?])/g, ' todos os $1s')
+      .replace(new RegExp('\\s(?:(?:na|no)\\s+)?' + DOW_BR.replace('(?:-feira)?', '') + '((?:-feira)?)\\s+que\\s+vem(?=[\\s,.!?])', 'g'), (m, d, f) => ' na próxima ' + d + f)
+      .replace(/\s(?:(?:no|o)\s+)?(sábado|sabado|domingo)\s+que\s+vem(?=[\s,.!?])/g, ' no próximo $1')
+      .replace(new RegExp('\\s(?:(?:na|a)\\s+)?semana\\s+que\\s+vem,?\\s+(?:(?:na|no)\\s+)?(segunda|terça|terca|quarta|quinta|sexta|sábado|sabado|domingo)((?:-feira)?)(?=[\\s,.!?])', 'g'), (m, d, f) => (/^(?:s[áa]bado|domingo)$/.test(d) ? ' no próximo ' : ' na próxima ') + d + f)
+      .replace(/\s(?:(?:na|a)\s+)?semana\s+que\s+vem(?=[\s,.!?])/g, ' na próxima semana')
+      .replace(/\scafé da manhã(?=[\s,.!?])/g, ' pequeno-almoço');
+    return s;
+  }
+
   function normalize(input) {
     let s = ' ' + String(input || '').toLowerCase().replace(/[“”"]/g, '').replace(/\s+/g, ' ').trim() + ' ';
     s = s.replace(/manha\b/g, 'manhã').replace(/amanha\b/g, 'amanhã');
+    s = brToPt(s);
     // o ditado às vezes come o "a" ("daqui 5 minutos") e as pessoas dizem "uns 5 minutos"
     s = s.replace(/\sdaqui\s+(?:h[áa]|à)\s+/g, ' daqui a ').replace(/\s(?:dentro de|em)\s+h[áa]\s+/g, ' dentro de '); // "daqui há 5 minutos"
     s = s.replace(/\sdaqui\s+(?=(?:uns|umas|\d|' + ALLNUM + '))/g, ' daqui a ');
@@ -396,7 +419,7 @@
       // «quero ir à praia», «queria ligar à mãe», «gostava de ler» → «ir à praia», «ligar à mãe», «ler»
       /^\s*(?:eu\s+)?(?:quero|queria|gostava\s+de|preciso)\s+(?=[a-záéíóúâêôãõç]*(?:ar|er|ir|or|ôr|pôr)\b)/,
       /^\s*(?:não\s+)?(?:me\s+)?(?:posso|quero)\s+(?:me\s+)?esquecer(?:-me)?\s*(?:de que|de|que)?\s+/,
-      /^\s*(?:que|de|e|para|a)\s+/,
+      /^\s*(?:que|de|e|para|pra|a)\s+/,
       /^\s*me\s+(?=(?:re)?lembrar\b)/,
       /^\s*(?:n[ãa]o\s+te\s+esque[çc]as|n[ãa]o\s+te\s+podes\s+esquecer)\s+(?:de\s+)?(?:(?:me\s+)?(?:lembrar|avisar)\s+(?:de\s+|que\s+|para\s+)?)?/,
     ];

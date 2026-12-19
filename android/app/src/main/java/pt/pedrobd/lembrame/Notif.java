@@ -27,8 +27,8 @@ final class Notif {
         remind.enableVibration(true);
         remind.setVibrationPattern(new long[]{0, 300, 200, 300});
         nm.createNotificationChannel(remind);
-        NotificationChannel svc = new NotificationChannel(CH_SERVICE, en ? "Speaking" : "A falar", NotificationManager.IMPORTANCE_LOW);
-        svc.setDescription(en ? "Shown while the voice is speaking" : "Aparece enquanto a voz está a falar");
+        NotificationChannel svc = new NotificationChannel(CH_SERVICE, Lang.t(c, "A falar", "Speaking"), NotificationManager.IMPORTANCE_LOW);
+        svc.setDescription(Lang.t(c, "Aparece enquanto a voz está a falar", "Shown while the voice is speaking"));
         svc.setSound(null, null);
         nm.createNotificationChannel(svc);
     }

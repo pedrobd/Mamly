@@ -269,7 +269,7 @@ public class MainActivity extends Activity {
 
     /** Se a língua mudou (definições), volta a criar a voz da interface na língua nova. */
     void ensureSpeechLang() {
-        if (speech != null && speech.isEnglish() != Lang.en(this)) { speech.shutdown(); speech = newSpeech(); }
+        if (speech != null && (speech.isEnglish() != Lang.en(this) || speech.isBrazil() != Lang.br(this))) { speech.shutdown(); speech = newSpeech(); }
     }
 
     @Override
