@@ -31,6 +31,26 @@ final class Contacts {
         return new android.content.Intent(action, Uri.parse("tel:" + Uri.encode(number))).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
     }
 
+    /** Faz a chamada pelo serviço de chamadas do Android (não depende de abrir outro ecrã por cima do aviso).
+     *  Sem permissão, ou se falhar, abre o marcador com o número escrito. */
+    @android.annotation.SuppressLint("MissingPermission") // a permissão é verificada em canCall()
+    static void call(Context c, String number) {
+        String n = number == null ? "" : number.replaceAll("[^0-9+*#]", "");
+        if (n.isEmpty()) { Store.log(c, "Chamada: número vazio"); return; }
+        if (canCall(c)) {
+            try {
+                android.telecom.TelecomManager tm = c.getSystemService(android.telecom.TelecomManager.class);
+                tm.placeCall(Uri.fromParts("tel", n, null), new android.os.Bundle());
+                Store.log(c, "Chamada iniciada");
+                return;
+            } catch (Exception e) { Store.log(c, "Chamada: o Android recusou (" + e.getClass().getSimpleName() + "), tento de outra forma"); }
+            try { c.startActivity(new android.content.Intent(android.content.Intent.ACTION_CALL, Uri.fromParts("tel", n, null)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); Store.log(c, "Chamada iniciada (ecrã do telefone)"); return; }
+            catch (Exception e) { Store.log(c, "Chamada: falhou (" + e.getClass().getSimpleName() + "), abro o marcador"); }
+        } else Store.log(c, "Chamada: sem permissão de chamadas, abro o marcador");
+        try { c.startActivity(new android.content.Intent(android.content.Intent.ACTION_DIAL, Uri.fromParts("tel", n, null)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); }
+        catch (Exception e) { Store.log(c, "Não consegui abrir o marcador"); }
+    }
+
     /** Até 5 contactos com telefone cujo nome encaixa na procura: [{name, number}] */
     static JSONArray find(Context c, String query) {
         JSONArray out = new JSONArray();

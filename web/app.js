@@ -2350,9 +2350,10 @@
   function callNow(r) {
     if (!r || !r.call || !NATIVE || !NATIVE.dial) return;
     nativeLog(L('A ligar a ', 'Calling ') + r.call.name);
-    hideAlert();
+    // primeiro a chamada, com o aviso ainda à frente; só depois fecha o aviso (fechar logo podia mandar a app para trás)
+    cancelSpeech(); stopListening();
     NATIVE.dial(r.call.number);
-    markDone(r, false);
+    setTimeout(() => { if (current && current.r === r) hideAlert(); markDone(r, false); }, 1200);
   }
 
   // ---------- resumo do dia em voz alta («Bom dia, Pedro! Hoje tens 3 eventos: …») ----------

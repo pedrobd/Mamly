@@ -151,13 +151,7 @@ public class Bridge {
     /** Depois do «sim»: faz a chamada (com a permissão de chamadas) ou, sem ela, abre o marcador com o número já escrito. */
     @JavascriptInterface
     public void dial(String number) {
-        a.runOnUiThread(() -> {
-            try { a.startActivity(Contacts.callIntent(a, number)); Store.log(a, Contacts.canCall(a) ? "Chamada iniciada" : "Marcador aberto (sem permissão de chamadas)"); }
-            catch (Exception e) {
-                Store.log(a, "Não consegui ligar (" + e.getClass().getSimpleName() + "), abro o marcador");
-                try { a.startActivity(new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(number)))); } catch (Exception e2) { Store.log(a, "Não consegui abrir o marcador"); }
-            }
-        });
+        a.runOnUiThread(() -> Contacts.call(a, number));
     }
 
     // ---------- calendário (só leitura, fica tudo no telemóvel) ----------
