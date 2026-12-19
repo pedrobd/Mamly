@@ -1110,7 +1110,17 @@
       await askTime(m.r, m.o.text, m.o.p);
     }
   }
-  const callNote = (r) => r.call ? L(' Quando for a hora, pergunto se queres que ligue a ' + r.call.name + '.', " When it's time, I'll ask if you want me to call " + r.call.name + '.') : '';
+  const callNote = (r) => {
+    if (r.call) return L(' Quando for a hora, pergunto se queres que ligue a ' + r.call.name + '.', " When it's time, I'll ask if you want me to call " + r.call.name + '.');
+    const q = NATIVE && NATIVE.findContact && !(r.recur && r.recur.every) ? callQuery(r.text) : '';
+    if (!q) return '';
+    if (!settings.callOn) {
+      // só as primeiras vezes, para não chatear
+      let n = 0; try { n = +localStorage.getItem('callHint') || 0; localStorage.setItem('callHint', n + 1); } catch (e) {}
+      return n < 3 ? L(' Se quiseres que eu faça a chamada, liga «Ligar a partir do aviso» nas Definições, em Avisos.', ' If you want me to make the call, turn on “Call from the reminder” in Settings, under Reminders.') : '';
+    }
+    return L(' Não encontrei ' + q + ' nos teus contactos.', " I couldn't find " + q + ' in your contacts.');
+  };
 
   const NO_TIME_RE = /^(?:tanto faz|n[ãa]o sei|qualquer (?:hora|altura)|quando quiseres|whatever|any ?time|i don'?t know|don'?t know|doesn'?t matter|não interessa)/;
   async function askTime(r, text, p) {
@@ -2025,8 +2035,14 @@
   $('sCall').addEventListener('change', () => {
     if (!$('sCall').checked || !NATIVE || !NATIVE.requestContacts) return;
     let st = {}; try { st = JSON.parse(NATIVE.status()); } catch (e) {}
-    if (!st.contacts) NATIVE.requestContacts();
+    if (!st.contacts || st.call === false) NATIVE.requestContacts();
   });
+  // quem já tinha a chamada ligada (antes da 3.85) recebe o pedido de permissão para ligar, uma vez
+  if (NATIVE && NATIVE.requestContacts && settings.callOn) {
+    let st = {}; try { st = JSON.parse(NATIVE.status()); } catch (e) {}
+    let asked = false; try { asked = !!localStorage.getItem('callPermAsked'); localStorage.setItem('callPermAsked', '1'); } catch (e) {}
+    if (st.call === false && !asked) setTimeout(() => NATIVE.requestContacts(), 1500);
+  }
   $('sMom').addEventListener('change', () => {
     readSettings(); unlock(); render();
     if (settings.momMode) speak(message({ text: L('Pagar a conta da luz', 'Pay the electricity bill'), hasDeadline: true, end: Date.now() + 55 * MIN }, 'regular'));
@@ -2067,7 +2083,7 @@
       ]],
       [L('📞 Ligar', '📞 Call'), [
         run('Às 10h ligar ao mecânico', 'At 10 call the mechanic', L('Na hora pergunto «Queres que ligue?». Liga em Definições → 🔔 Avisos', 'When it\'s time I ask “Want me to call?”. Turn it on in Settings → 🔔 Reminders')),
-        tip('Sim', 'Yes', L('Abro a chamada com o número dos teus contactos. Tu é que carregas em ligar', 'I open the call with the number from your contacts. You tap call')),
+        tip('Sim', 'Yes', L('Faço a chamada para o número dos teus contactos', 'I call the number from your contacts')),
       ]],
       [L('✅ Quando o aviso toca', '✅ When a reminder rings'), [
         tip('Feito', 'Done', L('Fica feito', 'It\'s ticked off')),
@@ -2268,10 +2284,15 @@
   const YES_RE = /^(?:sim|liga|ligar|liga já|pode ser|claro|força|ok|okay|yes|yeah|yep|call|sure|please)\b/;
   function callQuery(text) {
     const t = String(text || '').trim();
-    const m = t.match(/^(?:ligar|telefonar|liga|telefona|fazer\s+uma\s+chamada|chamada)\s+(?:para\s+)?(?:(?:o|a|ao|à|aos|às)\s+)?(.+)$/i)
-      || t.match(/^(?:call|phone|ring)\s+(?:the\s+)?(.+)$/i);
+    const m = t.match(/^(?:ligar|telefonar|liga|telefona|fazer\s+uma\s+chamada|chamada)\s+(?:para\s+)?(?:(?:o|a|ao|à|aos|às)\s+)?(?:(?:minha|meu|minhas|meus)\s+)?(.+)$/i)
+      || t.match(/^(?:call|phone|ring)\s+(?:the\s+|my\s+)?(.+)$/i);
     return m ? m[1].replace(/[.!?]+$/, '').trim() : '';
   }
+  const MOM_ALIASES = ['mãe', 'mae', 'mamã', 'mama', 'mamãe', 'mom', 'mommy', 'mum', 'mummy', 'mother', 'mother'];
+  const DAD_ALIASES = ['pai', 'papá', 'papa', 'dad', 'daddy', 'father'];
+  const GRAN_ALIASES = ['avó', 'avo', 'vovó', 'grandma', 'granny', 'nan', 'nana'];
+  const CALL_ALIASES = {};
+  [MOM_ALIASES, DAD_ALIASES, GRAN_ALIASES].forEach(g => g.forEach(w => { CALL_ALIASES[fold(w)] = g.filter(x => fold(x) !== fold(w)); }));
   // procura o contacto: o nome todo, e depois só as primeiras palavras («à mãe a dizer que chego tarde» → «mãe»)
   function resolveCall(r) {
     if (!settings.callOn || !NATIVE || !NATIVE.findContact || r.recur && r.recur.every) return null;
@@ -2284,6 +2305,15 @@
       try { list = JSON.parse(NATIVE.findContact(part) || '[]'); } catch (e) {}
       if (!list.length) continue;
       const exact = list.find(c => fold(c.name) === fold(part)) || list.find(c => fold(c.name).startsWith(fold(part))) || list[0];
+      return { name: exact.name, number: exact.number };
+    }
+    // «ligar à mãe» também encontra «Mamã», «Mom»…
+    const alt = CALL_ALIASES[fold(words[0])];
+    if (alt) for (const a of alt) {
+      let list = [];
+      try { list = JSON.parse(NATIVE.findContact(a) || '[]'); } catch (e) {}
+      if (!list.length) continue;
+      const exact = list.find(c => fold(c.name) === fold(a)) || list.find(c => fold(c.name).startsWith(fold(a))) || list[0];
       return { name: exact.name, number: exact.number };
     }
     return null;
@@ -2679,7 +2709,7 @@
     'De 30 em 30 segundos': 'Every 30 seconds', 'De minuto a minuto': 'Every minute', 'De 5 em 5 min': 'Every 5 min', 'De 10 em 10 min': 'Every 10 min',
     'De 15 em 15 min': 'Every 15 min', 'De meia em meia hora': 'Every half hour', 'De 45 em 45 min': 'Every 45 min', 'De hora a hora': 'Every hour',
     'De hora e meia em hora e meia': 'Every hour and a half', 'De 2 em 2 horas': 'Every 2 hours', 'De 3 em 3 horas': 'Every 3 hours',
-    '📅 Do calendário': '📅 From your calendar', 'O que posso dizer?': 'What can I say?', 'Carrega no microfone e fala como falarias com uma pessoa. Toca em ▶ para experimentar.': 'Tap the microphone and talk like you would to a person. Tap ▶ to try it.', '💡 Ver tudo o que podes dizer': '💡 See everything you can say', '☀️ Resumo do dia': '☀️ Daily summary', '📞 Ligar a partir do aviso': '📞 Call from the reminder', '«Às 10h ligar ao mecânico»: na hora, pergunto «Queres que ligue?» e abro a chamada com o número dos teus contactos. Os contactos só são lidos no telemóvel.': '“At 10 call the mechanic”: when it’s time, I ask “Want me to call?” and open the call with the number from your contacts. Contacts are only read on your phone.', 'Silêncio total': 'Total silence', '· também calar os avisos com hora marcada': '· also silence reminders set for a specific time', '· Diz-te de manhã o que tens nesse dia': '· Tells you each morning what your day looks like', 'À hora': 'At', 'Também podes perguntar: «o que tenho hoje?», «e amanhã?», «esta semana?».': 'You can also ask: “what do I have today?”, “and tomorrow?”, “this week?”.', '🛠️ Os avisos não tocam?': '🛠️ Reminders not ringing?', 'Primeiro experimenta o teste: carrega no botão, desliga o ecrã e espera. Se ouvires a voz, está tudo a funcionar.': 'Try the test first: tap the button, turn the screen off and wait. If you hear the voice, everything works.', 'Se continuar a falhar, envia-nos o diagnóstico por email (não inclui os teus lembretes) e nós ajudamos.': "If it still fails, email us the diagnostics (it doesn't include your reminders) and we'll help.", 'Enviar diagnóstico por email': 'Email diagnostics', 'Detalhes técnicos': 'Technical details', '💾 Cópia de segurança': '💾 Backup', 'Vais mudar de telemóvel? Guarda uma cópia dos teus lembretes e definições (por exemplo no Google Drive ou enviada para ti por email) e, no telemóvel novo, carrega em «Restaurar».': 'Changing phones? Save a copy of your reminders and settings (for example to Google Drive or emailed to yourself) and, on the new phone, tap “Restore”.', 'Guardar cópia': 'Save backup', '📲 Ainda mais rápido': '📲 Even faster', 'Põe o botão do Mamly no ecrã principal: mantém o dedo num espaço vazio → «Widgets» → Mamly. Tocas e ele abre logo a ouvir. Também podes manter o dedo no ícone do Mamly → «Novo lembrete».': 'Put the Mamly button on your home screen: long-press an empty spot → “Widgets” → Mamly. Tap it and it opens already listening. You can also long-press the Mamly icon → “New reminder”.', 'Restaurar': 'Restore',
+    '📅 Do calendário': '📅 From your calendar', 'O que posso dizer?': 'What can I say?', 'Carrega no microfone e fala como falarias com uma pessoa. Toca em ▶ para experimentar.': 'Tap the microphone and talk like you would to a person. Tap ▶ to try it.', '💡 Ver tudo o que podes dizer': '💡 See everything you can say', '☀️ Resumo do dia': '☀️ Daily summary', '📞 Ligar a partir do aviso': '📞 Call from the reminder', '«Às 10h ligar ao mecânico»: na hora, pergunto «Queres que ligue?» e, se disseres que sim, faço a chamada para o número dos teus contactos. Os contactos só são lidos no telemóvel.': '“At 10 call the mechanic”: when it’s time, I ask “Want me to call?” and, if you say yes, I call the number from your contacts. Contacts are only read on your phone.', 'Silêncio total': 'Total silence', '· também calar os avisos com hora marcada': '· also silence reminders set for a specific time', '· Diz-te de manhã o que tens nesse dia': '· Tells you each morning what your day looks like', 'À hora': 'At', 'Também podes perguntar: «o que tenho hoje?», «e amanhã?», «esta semana?».': 'You can also ask: “what do I have today?”, “and tomorrow?”, “this week?”.', '🛠️ Os avisos não tocam?': '🛠️ Reminders not ringing?', 'Primeiro experimenta o teste: carrega no botão, desliga o ecrã e espera. Se ouvires a voz, está tudo a funcionar.': 'Try the test first: tap the button, turn the screen off and wait. If you hear the voice, everything works.', 'Se continuar a falhar, envia-nos o diagnóstico por email (não inclui os teus lembretes) e nós ajudamos.': "If it still fails, email us the diagnostics (it doesn't include your reminders) and we'll help.", 'Enviar diagnóstico por email': 'Email diagnostics', 'Detalhes técnicos': 'Technical details', '💾 Cópia de segurança': '💾 Backup', 'Vais mudar de telemóvel? Guarda uma cópia dos teus lembretes e definições (por exemplo no Google Drive ou enviada para ti por email) e, no telemóvel novo, carrega em «Restaurar».': 'Changing phones? Save a copy of your reminders and settings (for example to Google Drive or emailed to yourself) and, on the new phone, tap “Restore”.', 'Guardar cópia': 'Save backup', '📲 Ainda mais rápido': '📲 Even faster', 'Põe o botão do Mamly no ecrã principal: mantém o dedo num espaço vazio → «Widgets» → Mamly. Tocas e ele abre logo a ouvir. Também podes manter o dedo no ícone do Mamly → «Novo lembrete».': 'Put the Mamly button on your home screen: long-press an empty spot → “Widgets” → Mamly. Tap it and it opens already listening. You can also long-press the Mamly icon → “New reminder”.', 'Restaurar': 'Restore',
     'Dia': 'Day', 'Dias': 'Days', 'Em dias da semana': 'On days of the week', 'Das': 'From', 'Primeiro aviso': 'First reminder', 'Até às': 'Until', 'É um prazo (avisa 15 min antes e à hora limite)': "It's a deadline (reminds you 15 min before and at the time)",
     'Apagar': 'Delete', 'Partilhar': 'Share', 'Cancelar': 'Cancel', 'Guardar': 'Save',
     'Recebeste um lembrete': 'You got a reminder', 'Se aceitares, o Mamly lembra-te disto como se o tivesses criado tu.': "If you accept, Mamly will remind you as if you'd created it yourself.",

@@ -70,10 +70,10 @@ final class Notif {
                 .setAutoCancel(true)
                 .addAction(0, en ? "Done ✓" : "Feito ✓", action(c, ActionReceiver.DONE, e, 10))
                 .addAction(0, "+10 min", action(c, ActionReceiver.SNOOZE, e, 10));
-        // «ligar ao mecânico»: botão que abre o marcador com o número do contacto (em vez de +30 min)
+        // «ligar ao mecânico»: botão que liga ao contacto (ou abre o marcador, sem permissão de chamadas) (em vez de +30 min)
         String callNumber = e.optString("callNumber", "");
         if (!callNumber.isEmpty()) {
-            Intent dial = new Intent(Intent.ACTION_DIAL, android.net.Uri.parse("tel:" + android.net.Uri.encode(callNumber))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            Intent dial = Contacts.callIntent(c, callNumber);
             b.addAction(0, en ? "📞 Call" : "📞 Ligar", PendingIntent.getActivity(c, (rid + "dial").hashCode(), dial, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         } else b.addAction(0, "+30 min", action(c, ActionReceiver.SNOOZE, e, 30));
         // Com o ecrã bloqueado, o aviso abre por cima (como um despertador) para se poder responder por voz.

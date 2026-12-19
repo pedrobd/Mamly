@@ -21,6 +21,16 @@ final class Contacts {
         return c.checkSelfPermission(Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED;
     }
 
+    static boolean canCall(Context c) {
+        return c.checkSelfPermission(Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    /** Liga logo se houver permissão de chamadas; senão abre o marcador com o número escrito. */
+    static android.content.Intent callIntent(Context c, String number) {
+        String action = canCall(c) ? android.content.Intent.ACTION_CALL : android.content.Intent.ACTION_DIAL;
+        return new android.content.Intent(action, Uri.parse("tel:" + Uri.encode(number))).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+    }
+
     /** Até 5 contactos com telefone cujo nome encaixa na procura: [{name, number}] */
     static JSONArray find(Context c, String query) {
         JSONArray out = new JSONArray();

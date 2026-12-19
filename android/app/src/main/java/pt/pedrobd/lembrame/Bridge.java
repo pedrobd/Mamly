@@ -138,19 +138,25 @@ public class Bridge {
     @JavascriptInterface
     public void requestContacts() {
         a.runOnUiThread(() -> {
-            if (!Contacts.granted(a)) a.requestPermissions(new String[]{android.Manifest.permission.READ_CONTACTS}, MainActivity.REQ_CONTACTS);
+            java.util.List<String> need = new java.util.ArrayList<>();
+            if (!Contacts.granted(a)) need.add(android.Manifest.permission.READ_CONTACTS);
+            if (!Contacts.canCall(a)) need.add(android.Manifest.permission.CALL_PHONE);
+            if (!need.isEmpty()) a.requestPermissions(need.toArray(new String[0]), MainActivity.REQ_CONTACTS);
         });
     }
 
     @JavascriptInterface
     public String findContact(String query) { return Contacts.find(a, query).toString(); }
 
-    /** Abre o marcador com o número já escrito: a pessoa só carrega em ligar (a app nunca liga sozinha). */
+    /** Depois do «sim»: faz a chamada (com a permissão de chamadas) ou, sem ela, abre o marcador com o número já escrito. */
     @JavascriptInterface
     public void dial(String number) {
         a.runOnUiThread(() -> {
-            try { a.startActivity(new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(number)))); }
-            catch (Exception e) { Store.log(a, "Não consegui abrir o marcador"); }
+            try { a.startActivity(Contacts.callIntent(a, number)); Store.log(a, Contacts.canCall(a) ? "Chamada iniciada" : "Marcador aberto (sem permissão de chamadas)"); }
+            catch (Exception e) {
+                Store.log(a, "Não consegui ligar (" + e.getClass().getSimpleName() + "), abro o marcador");
+                try { a.startActivity(new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(number)))); } catch (Exception e2) { Store.log(a, "Não consegui abrir o marcador"); }
+            }
         });
     }
 
@@ -232,6 +238,7 @@ public class Bridge {
             o.put("mic", a.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED);
             o.put("calendar", CalendarSync.granted(a));
             o.put("contacts", Contacts.granted(a));
+            o.put("call", Contacts.canCall(a));
             o.put("overlay", Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(a));
             o.put("missedPop", a.getApplicationContext().getSharedPreferences("lembra-me", android.content.Context.MODE_PRIVATE).getLong("missedPop", 0));
             o.put("maker", (Build.MANUFACTURER == null ? "" : Build.MANUFACTURER).toLowerCase(java.util.Locale.ROOT));
