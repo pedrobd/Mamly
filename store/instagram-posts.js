@@ -312,15 +312,6 @@ const postsEn = {
     </div>
     <p style="font-size:38px;line-height:1.35;color:${C.ink2};margin:40px 0 0;max-width:900px">Every morning, at the time you choose. And anytime: “what do I have today?”</p>
     ${brand(C.plum)}</div>`,
-  '18-brasil': `<div class="p" style="background:${C.coralSoft};color:${C.plum}">
-    <h1 style="font-size:124px">Oi, Brasil! 🇧🇷</h1>
-    <p style="font-family:B;font-weight:800;font-size:54px;letter-spacing:-.02em;line-height:1.1;margin:26px 0 0">Mamly now speaks<br><span class="hl">Brazilian Portuguese.</span></p>
-    <div style="margin-top:56px;display:grid;gap:26px">
-      <div class="bubble" style="background:#fff;justify-self:end;max-width:800px;border-bottom-right-radius:12px">🎙️ «Me lembra todo dia às 9 de tomar o remédio.»</div>
-      <div class="bubble" style="background:${C.plum};color:${C.cream};max-width:860px;border-bottom-left-radius:12px">🔊 «Combinado! Todo dia às 9h eu lembro você: tomar o remédio.»</div>
-    </div>
-    <p style="font-size:38px;line-height:1.35;color:${C.ink2};margin:40px 0 0;max-width:900px">Voice, mic and app in pt-BR. Free on Google Play.</p>
-    ${brand(C.plum)}</div>`,
 };
 
 (async () => {
@@ -329,6 +320,8 @@ const postsEn = {
   const all = [];
   for (const [name, html] of Object.entries(posts)) {
     const dark = /^(3|7|9|11|12|14)-/.test(name);
+    // sem versão inglesa (ex.: post do Brasil): uma imagem só, sem «English →»
+    if (!postsEn[name]) { all.push([name + '-pt', html]); continue; }
     all.push([name + '-pt', html.replace(/<\/div>$/, `<div class="swipe" style="color:${dark ? C.cream : C.plum}${name.startsWith('1-') ? ';top:100px;bottom:auto' : ''}">English →</div></div>`)]);
     all.push([name + '-en', postsEn[name]]);
   }
