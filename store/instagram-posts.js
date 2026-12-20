@@ -161,6 +161,15 @@ const posts = {
     </div>
     <p style="font-size:38px;line-height:1.35;color:${C.ink2};margin:40px 0 0;max-width:900px">Todas as manhãs, à hora que escolheres. E a qualquer hora: «o que tenho hoje?»</p>
     ${brand(C.plum)}</div>`,
+  '18-brasil': `<div class="p" style="background:${C.coralSoft};color:${C.plum}">
+    <h1 style="font-size:124px">Oi, Brasil! 🇧🇷</h1>
+    <p style="font-family:B;font-weight:800;font-size:54px;letter-spacing:-.02em;line-height:1.1;margin:26px 0 0">O Mamly agora fala<br><span class="hl">português do Brasil.</span></p>
+    <div style="margin-top:56px;display:grid;gap:26px">
+      <div class="bubble" style="background:#fff;justify-self:end;max-width:800px;border-bottom-right-radius:12px">🎙️ «Me lembra todo dia às 9 de tomar o remédio.»</div>
+      <div class="bubble" style="background:${C.plum};color:${C.cream};max-width:860px;border-bottom-left-radius:12px">🔊 «Combinado! Todo dia às 9h eu lembro você: tomar o remédio.»</div>
+    </div>
+    <p style="font-size:38px;line-height:1.35;color:${C.ink2};margin:40px 0 0;max-width:900px">Voz, microfone e textos em pt-BR. Grátis no Google Play.</p>
+    ${brand(C.plum)}</div>`,
 };
 
 const postsEn = {
@@ -302,6 +311,15 @@ const postsEn = {
       <div class="bubble" style="background:#fff;justify-self:end;border-bottom-right-radius:12px">🎙️ “And tomorrow?”</div>
     </div>
     <p style="font-size:38px;line-height:1.35;color:${C.ink2};margin:40px 0 0;max-width:900px">Every morning, at the time you choose. And anytime: “what do I have today?”</p>
+    ${brand(C.plum)}</div>`,
+  '18-brasil': `<div class="p" style="background:${C.coralSoft};color:${C.plum}">
+    <h1 style="font-size:124px">Oi, Brasil! 🇧🇷</h1>
+    <p style="font-family:B;font-weight:800;font-size:54px;letter-spacing:-.02em;line-height:1.1;margin:26px 0 0">Mamly now speaks<br><span class="hl">Brazilian Portuguese.</span></p>
+    <div style="margin-top:56px;display:grid;gap:26px">
+      <div class="bubble" style="background:#fff;justify-self:end;max-width:800px;border-bottom-right-radius:12px">🎙️ «Me lembra todo dia às 9 de tomar o remédio.»</div>
+      <div class="bubble" style="background:${C.plum};color:${C.cream};max-width:860px;border-bottom-left-radius:12px">🔊 «Combinado! Todo dia às 9h eu lembro você: tomar o remédio.»</div>
+    </div>
+    <p style="font-size:38px;line-height:1.35;color:${C.ink2};margin:40px 0 0;max-width:900px">Voice, mic and app in pt-BR. Free on Google Play.</p>
     ${brand(C.plum)}</div>`,
 };
 
