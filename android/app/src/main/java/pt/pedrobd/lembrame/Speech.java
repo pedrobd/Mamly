@@ -214,7 +214,9 @@ final class Speech implements TextToSpeech.OnInitListener {
                     if (v.getName().equals(twin)) localTwin = v;
                     if (anyLocal == null) anyLocal = v;
                 }
-                chosen = localTwin != null ? localTwin : anyLocal != null ? anyLocal : chosen;
+                chosen = localTwin != null ? localTwin : anyLocal;
+                // sem rede e sem voz desta língua no telemóvel: fica a voz que o motor escolheu para a língua
+                if (chosen == null) return;
             }
             tts.setVoice(chosen);
         } catch (Exception ignored) {}

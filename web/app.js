@@ -1764,8 +1764,10 @@
   function fillNativeVoices() {
     let list = [];
     try { list = JSON.parse(NATIVE.voices() || '[]'); } catch (e) {}
-    list = list.filter(v => v.installed !== false && (EN ? /^(en|eng)/i.test(v.lang || 'en') : true));
-    list.sort((a, b) => (b.country === 'PT') - (a.country === 'PT') || (b.network - a.network) || (b.quality - a.quality) || a.name.localeCompare(b.name));
+    // as vozes da internet não precisam de pacote instalado no telemóvel: mostram-se sempre (pt-PT, pt-BR e inglês)
+    list = list.filter(v => (v.installed !== false || v.network) && (EN ? /^(en|eng)/i.test(v.lang || 'en') : true));
+    const home = EN ? ((navigator.language || '').split('-')[1] || 'US').toUpperCase() : BR ? 'BR' : 'PT';
+    list.sort((a, b) => (b.country === home) - (a.country === home) || (b.network - a.network) || (b.quality - a.quality) || a.name.localeCompare(b.name));
     const count = {};
     const opts = list.map(v => {
       const c = EN ? ({ GB: 'UK', US: 'US', AU: 'Australia', IN: 'India', IE: 'Ireland', CA: 'Canada', ZA: 'South Africa' }[v.country] || v.country || 'English')
