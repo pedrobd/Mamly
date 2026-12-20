@@ -153,6 +153,14 @@ const posts = {
     <div style="margin-top:44px;display:grid;gap:18px"><div style="display:flex;align-items:center;gap:28px;background:#fff;border-radius:34px;padding:22px 32px;box-shadow:0 18px 40px -18px rgba(51,10,42,.35)"><span style="font-size:60px;flex:none">🪴</span><span style="display:grid;gap:6px"><b style="font-family:B;font-size:36px;line-height:1.15">«Dia sim, dia não regar as plantas»</b><span style="font-size:30px;color:${C.coral};font-weight:800">Dia sim, dia não · 9:00</span></span></div><div style="display:flex;align-items:center;gap:28px;background:#fff;border-radius:34px;padding:22px 32px;box-shadow:0 18px 40px -18px rgba(51,10,42,.35)"><span style="font-size:60px;flex:none">🛏️</span><span style="display:grid;gap:6px"><b style="font-family:B;font-size:36px;line-height:1.15">«De 2 em 2 semanas mudar os lençóis»</b><span style="font-size:30px;color:${C.coral};font-weight:800">De 2 em 2 semanas · 11:00</span></span></div><div style="display:flex;align-items:center;gap:28px;background:#fff;border-radius:34px;padding:22px 32px;box-shadow:0 18px 40px -18px rgba(51,10,42,.35)"><span style="font-size:60px;flex:none">🏠</span><span style="display:grid;gap:6px"><b style="font-family:B;font-size:36px;line-height:1.15">«No último dia do mês pagar a renda»</b><span style="font-size:30px;color:${C.coral};font-weight:800">Último dia de cada mês · 18:00</span></span></div><div style="display:flex;align-items:center;gap:28px;background:#fff;border-radius:34px;padding:22px 32px;box-shadow:0 18px 40px -18px rgba(51,10,42,.35)"><span style="font-size:60px;flex:none">🎂</span><span style="display:grid;gap:6px"><b style="font-family:B;font-size:36px;line-height:1.15">«Todos os anos a 3 de maio, anos da avó»</b><span style="font-size:30px;color:${C.coral};font-weight:800">Todos os anos a 3 de maio · 10:00</span></span></div></div>
     <p style="font-size:38px;line-height:1.35;color:${C.ink2};margin:34px 0 0;max-width:900px">Fala como falas. Eu percebo o ritmo.</p>
     ${brand(C.plum)}</div>`,
+  '17-resumo-do-dia': `<div class="p" style="background:${C.sun};color:${C.plum}">
+    <h1 style="font-size:108px">Bom dia. ☀️<br>O teu dia,<br><span style="color:${C.coral}">em voz alta.</span></h1>
+    <div style="margin-top:56px;display:grid;gap:26px">
+      <div class="bubble" style="background:${C.plum};color:${C.cream};max-width:900px;border-bottom-left-radius:12px">🔊 «Bom dia, Pedro! Hoje tens 3 eventos: dentista às 10h, ir ao Lidl às 13h e ligar à mãe às 18h. Vamos a isso!»</div>
+      <div class="bubble" style="background:#fff;justify-self:end;border-bottom-right-radius:12px">🎙️ «E amanhã?»</div>
+    </div>
+    <p style="font-size:38px;line-height:1.35;color:${C.ink2};margin:40px 0 0;max-width:900px">Todas as manhãs, à hora que escolheres. E a qualquer hora: «o que tenho hoje?»</p>
+    ${brand(C.plum)}</div>`,
 };
 
 const postsEn = {
@@ -286,6 +294,14 @@ const postsEn = {
     <h1 style="font-size:100px">Say it once.<br><span class="hl">I’ll repeat it.</span></h1>
     <div style="margin-top:44px;display:grid;gap:18px"><div style="display:flex;align-items:center;gap:28px;background:#fff;border-radius:34px;padding:22px 32px;box-shadow:0 18px 40px -18px rgba(51,10,42,.35)"><span style="font-size:60px;flex:none">🪴</span><span style="display:grid;gap:6px"><b style="font-family:B;font-size:36px;line-height:1.15">“Every other day water the plants”</b><span style="font-size:30px;color:${C.coral};font-weight:800">Every other day · 9:00 AM</span></span></div><div style="display:flex;align-items:center;gap:28px;background:#fff;border-radius:34px;padding:22px 32px;box-shadow:0 18px 40px -18px rgba(51,10,42,.35)"><span style="font-size:60px;flex:none">🛏️</span><span style="display:grid;gap:6px"><b style="font-family:B;font-size:36px;line-height:1.15">“Every 2 weeks change the sheets”</b><span style="font-size:30px;color:${C.coral};font-weight:800">Every 2 weeks · 11:00 AM</span></span></div><div style="display:flex;align-items:center;gap:28px;background:#fff;border-radius:34px;padding:22px 32px;box-shadow:0 18px 40px -18px rgba(51,10,42,.35)"><span style="font-size:60px;flex:none">🏠</span><span style="display:grid;gap:6px"><b style="font-family:B;font-size:36px;line-height:1.15">“On the last day of the month pay rent”</b><span style="font-size:30px;color:${C.coral};font-weight:800">Last day of every month · 6:00 PM</span></span></div><div style="display:flex;align-items:center;gap:28px;background:#fff;border-radius:34px;padding:22px 32px;box-shadow:0 18px 40px -18px rgba(51,10,42,.35)"><span style="font-size:60px;flex:none">🎂</span><span style="display:grid;gap:6px"><b style="font-family:B;font-size:36px;line-height:1.15">“Every year on May 3, grandma’s birthday”</b><span style="font-size:30px;color:${C.coral};font-weight:800">Every year on May 3 · 10:00 AM</span></span></div></div>
     <p style="font-size:38px;line-height:1.35;color:${C.ink2};margin:34px 0 0;max-width:900px">Talk the way you talk. I’ll work out how often.</p>
+    ${brand(C.plum)}</div>`,
+  '17-resumo-do-dia': `<div class="p" style="background:${C.sun};color:${C.plum}">
+    <h1 style="font-size:108px">Good morning. ☀️<br>Your day,<br><span style="color:${C.coral}">out loud.</span></h1>
+    <div style="margin-top:56px;display:grid;gap:26px">
+      <div class="bubble" style="background:${C.plum};color:${C.cream};max-width:900px;border-bottom-left-radius:12px">🔊 “Good morning, Pedro! Today you have 3 events: dentist at 10, groceries at 1pm and call mom at 6pm. Let’s do this!”</div>
+      <div class="bubble" style="background:#fff;justify-self:end;border-bottom-right-radius:12px">🎙️ “And tomorrow?”</div>
+    </div>
+    <p style="font-size:38px;line-height:1.35;color:${C.ink2};margin:40px 0 0;max-width:900px">Every morning, at the time you choose. And anytime: “what do I have today?”</p>
     ${brand(C.plum)}</div>`,
 };
 
