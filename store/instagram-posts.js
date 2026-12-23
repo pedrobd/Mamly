@@ -170,6 +170,19 @@ const posts = {
     </div>
     <p style="font-size:38px;line-height:1.35;color:${C.ink2};margin:40px 0 0;max-width:900px">Voz, microfone e textos em pt-BR. Grátis no Google Play.</p>
     ${brand(C.plum)}</div>`,
+  '19-partilhar': `<div class="p" style="background:${C.cream};color:${C.plum}">
+    <h1 style="font-size:100px">Lembra quem<br><span class="hl">gostas.</span> 💌</h1>
+    <div style="margin-top:46px;display:grid;gap:18px">
+      <div class="bubble" style="background:#DCF8C6;justify-self:end;max-width:820px;border-bottom-right-radius:12px;font-size:40px">Mãe, não te esqueças 😘<br><span style="color:#1f6feb;text-decoration:underline">mamly.app/add…</span></div>
+    </div>
+    <div style="margin-top:34px;background:#fff;border-radius:44px;padding:40px 44px;box-shadow:0 30px 60px -28px rgba(51,10,42,.45);display:grid;gap:16px">
+      <span style="font-size:30px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:${C.coral}">💛 O Pedro quer lembrar-te de</span>
+      <b style="font-family:B;font-size:58px;letter-spacing:-.02em;line-height:1.05">Tomar o comprimido da tensão</b>
+      <span style="font-size:34px;color:${C.ink2};font-weight:600">Todos os dias às 9h</span>
+      <div style="display:flex;gap:18px;margin-top:10px"><span style="font-size:34px;font-weight:800;padding:20px 40px;border-radius:999px;background:${C.plum};color:${C.cream}">Aceitar</span><span style="font-size:34px;font-weight:800;padding:20px 34px;border-radius:999px;border:3px solid ${C.plum}">Agora não</span></div>
+    </div>
+    <p style="font-size:36px;line-height:1.35;color:${C.ink2};margin:30px 0 0;max-width:900px">Envias por WhatsApp. Um toque e o Mamly lembra-a em voz alta.</p>
+    ${brand(C.plum)}</div>`,
 };
 
 const postsEn = {
@@ -311,6 +324,19 @@ const postsEn = {
       <div class="bubble" style="background:#fff;justify-self:end;border-bottom-right-radius:12px">🎙️ “And tomorrow?”</div>
     </div>
     <p style="font-size:38px;line-height:1.35;color:${C.ink2};margin:40px 0 0;max-width:900px">Every morning, at the time you choose. And anytime: “what do I have today?”</p>
+    ${brand(C.plum)}</div>`,
+  '19-partilhar': `<div class="p" style="background:${C.cream};color:${C.plum}">
+    <h1 style="font-size:100px">Remind the people<br><span class="hl">you love.</span> 💌</h1>
+    <div style="margin-top:46px;display:grid;gap:18px">
+      <div class="bubble" style="background:#DCF8C6;justify-self:end;max-width:820px;border-bottom-right-radius:12px;font-size:40px">Mom, don’t forget 😘<br><span style="color:#1f6feb;text-decoration:underline">mamly.app/add…</span></div>
+    </div>
+    <div style="margin-top:34px;background:#fff;border-radius:44px;padding:40px 44px;box-shadow:0 30px 60px -28px rgba(51,10,42,.45);display:grid;gap:16px">
+      <span style="font-size:30px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:${C.coral}">💛 Pedro wants to remind you to</span>
+      <b style="font-family:B;font-size:58px;letter-spacing:-.02em;line-height:1.05">Take your blood pressure pill</b>
+      <span style="font-size:34px;color:${C.ink2};font-weight:600">Every day at 9 AM</span>
+      <div style="display:flex;gap:18px;margin-top:10px"><span style="font-size:34px;font-weight:800;padding:20px 40px;border-radius:999px;background:${C.plum};color:${C.cream}">Accept</span><span style="font-size:34px;font-weight:800;padding:20px 34px;border-radius:999px;border:3px solid ${C.plum}">Not now</span></div>
+    </div>
+    <p style="font-size:36px;line-height:1.35;color:${C.ink2};margin:30px 0 0;max-width:900px">Send it on WhatsApp. One tap and Mamly reminds her out loud.</p>
     ${brand(C.plum)}</div>`,
 };
 
