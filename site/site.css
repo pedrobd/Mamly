@@ -219,6 +219,8 @@ section { max-width: 1120px; margin: 0 auto; padding: 72px 20px; }
 .footer-logo svg { height: 30px; width: auto; display: block; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .footer-brand p { margin: 12px 0 0; max-width: 280px; }
+.uneed { display: inline-block; margin-top: 16px; }
+.uneed img { display: block; width: 250px; max-width: 100%; height: auto; }
 .footer-col { display: grid; gap: 10px; align-content: start; }
 .footer-col h3 { font-family: var(--body); font-size: 13px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--ink); margin: 0 0 4px; }
 .footer-col a { color: var(--ink-2); text-decoration: none; width: fit-content; }
