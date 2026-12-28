@@ -812,9 +812,10 @@
     }
     if (current.r === r) hideAlert();
   }
+  let holdLock = false; // a dizer o elogio: só volta ao ecrã de bloqueio quando acabar
   function hideAlert() {
     $('alert').hidden = true; current = null; stopListening();
-    if (NATIVE && NATIVE.alertClosed) NATIVE.alertClosed(); // se abriu no ecrã de bloqueio, volta ao bloqueio
+    if (!holdLock && NATIVE && NATIVE.alertClosed) NATIVE.alertClosed(); // se abriu no ecrã de bloqueio, volta ao bloqueio
   }
 
   function closeTopLayer() {
@@ -840,11 +841,19 @@
     } else { r.done = true; r.doneAt = Date.now(); }
     if (r.cal) calMarkDone(r);
     save(); render();
+    const wasOpen = !$('alert').hidden;
+    holdLock = !!spoken;
     alertRemove(r);
+    holdLock = false;
     closeNotif(r.id);
     const msg = praise();
     celebrate(msg);
-    if (spoken) await speak(msg);
+    if (spoken) {
+      try { await speak(msg); } finally {
+        // o aviso fechou enquanto falava: agora sim, volta ao ecrã de bloqueio
+        if (wasOpen && $('alert').hidden && NATIVE && NATIVE.alertClosed) NATIVE.alertClosed();
+      }
+    }
   }
 
   // ---------- recompensa ao fazer: uma frase positiva (cabeças com PHDA precisam deste «boa!») ----------
