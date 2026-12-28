@@ -82,7 +82,7 @@
     else if (!ap && (period === 'afternoon' || period === 'evening') && h < 12) h += 12;
     else if (!ap && !period && h >= 1 && h <= 7) h += 12; // "until 4" = 4 PM
     if (h > 23 || min > 59) return null;
-    return { h, m: min };
+    return { h, m: min, p: !!(ap || period) };
   }
 
 
@@ -268,7 +268,8 @@
       const d = new Date(base); d.setHours(hm.h, hm.m, 0, 0);
       let t = d.getTime();
       if (dayOffset === 0 && t <= now) {
-        if (hm.h < 12 && t + 12 * 3600e3 > now) t += 12 * 3600e3; else t += 24 * 3600e3;
+        // já passou hoje: "às 9" dito à tarde = 21h; dito à noite (ou com "da manhã") = amanhã às 9
+        if (hm.h < 12 && !hm.p && new Date(now).getHours() < 18 && t + 12 * 3600e3 > now) t += 12 * 3600e3; else t += 24 * 3600e3;
       }
       return t;
     };
