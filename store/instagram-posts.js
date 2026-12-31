@@ -183,6 +183,15 @@ const posts = {
     </div>
     <p style="font-size:36px;line-height:1.35;color:${C.ink2};margin:30px 0 0;max-width:900px">Envias por WhatsApp. Um toque e o Mamly lembra-a em voz alta.</p>
     ${brand(C.plum)}</div>`,
+  '20-ano-novo': `<div class="p" style="background:${C.plum};color:${C.cream}">
+    <div style="position:absolute;top:64px;right:80px;font-size:96px;line-height:1">🎆</div>
+    <h1 style="font-size:88px;max-width:800px">Este ano, as resoluções<br><span style="color:${C.sun}">não ficam em janeiro.</span></h1>
+    <div style="margin-top:56px;display:grid;gap:24px">
+      <div class="bubble" style="background:${C.coral};color:${C.plum};justify-self:end;max-width:820px;border-bottom-right-radius:12px">🎙️ «Lembra-me de ir ao ginásio todas as segundas e quintas às 19h.»</div>
+      <div class="bubble" style="background:${C.plum2};max-width:880px;border-bottom-left-radius:12px">🔊 «Combinado! Às segundas e quintas às 19h eu lembro-te: ir ao ginásio.»</div>
+    </div>
+    <div style="margin-top:44px;display:inline-flex;align-items:center;gap:18px;font-size:36px;font-weight:700;padding:22px 32px;border-radius:999px;background:${C.sun};color:${C.plum}">🥂 Feliz 2027. Desta vez, a mãe lembra-te.</div>
+    ${brand(C.cream)}</div>`,
 };
 
 const postsEn = {
@@ -338,6 +347,15 @@ const postsEn = {
     </div>
     <p style="font-size:36px;line-height:1.35;color:${C.ink2};margin:30px 0 0;max-width:900px">Send it on WhatsApp. One tap and Mamly reminds her out loud.</p>
     ${brand(C.plum)}</div>`,
+  '20-ano-novo': `<div class="p" style="background:${C.plum};color:${C.cream}">
+    <div style="position:absolute;top:64px;right:80px;font-size:96px;line-height:1">🎆</div>
+    <h1 style="font-size:88px;max-width:800px">This year, resolutions<br><span style="color:${C.sun}">don’t die in January.</span></h1>
+    <div style="margin-top:56px;display:grid;gap:24px">
+      <div class="bubble" style="background:${C.coral};color:${C.plum};justify-self:end;max-width:820px;border-bottom-right-radius:12px">🎙️ “Remind me to go to the gym every Monday and Thursday at 7 PM.”</div>
+      <div class="bubble" style="background:${C.plum2};max-width:880px;border-bottom-left-radius:12px">🔊 “Got it! Mondays and Thursdays at 7 PM I’ll remind you: go to the gym.”</div>
+    </div>
+    <div style="margin-top:44px;display:inline-flex;align-items:center;gap:18px;font-size:36px;font-weight:700;padding:22px 32px;border-radius:999px;background:${C.sun};color:${C.plum}">🥂 Happy 2027. This time, mom reminds you.</div>
+    ${brand(C.cream)}</div>`,
 };
 
 (async () => {
@@ -345,7 +363,7 @@ const postsEn = {
   const b = await chromium.launch();
   const all = [];
   for (const [name, html] of Object.entries(posts)) {
-    const dark = /^(3|7|9|11|12|14)-/.test(name);
+    const dark = /^(3|7|9|11|12|14|20)-/.test(name);
     // sem versão inglesa (ex.: post do Brasil): uma imagem só, sem «English →»
     if (!postsEn[name]) { all.push([name + '-pt', html]); continue; }
     all.push([name + '-pt', html.replace(/<\/div>$/, `<div class="swipe" style="color:${dark ? C.cream : C.plum}${name.startsWith('1-') ? ';top:100px;bottom:auto' : ''}">English →</div></div>`)]);
